@@ -174,6 +174,13 @@ window.__ModuleLoader__.load({
       communityAccepted: "积分到账未独立验证。",
       communityNoResult: "尚无社区签到记录",
       communityRisk: "需要人工验证：请在米游社 App 手动处理后再决定是否重试。",
+      communityVerifyTitle: '大别野签到需要人工验证',
+      communityVerifyHint: '请在两分钟内亲自完成极验，通过后继续本轮签到。',
+      communityVerifyCancel: '取消验证',
+      communityVerifyReload: '重新加载验证',
+      communityVerifyWidgetFailed: '未能打开验证。可重新加载，或到米游社 App 处理。',
+      communityVerifySubmitting: '正在提交，请查看下方签到结果。',
+      communityVerifyRequestFailed: '未能确认验证操作，请查看签到结果，不要重复提交。',
       communityBalanceRisk: "查询米游币余额时需要人工验证，请在米游社 App 处理。",
       communityUnknown: "结果不明：请先在米游社 App 核对，不要盲目重复请求。",
       communityBalanceFail: "积分查询失败；不代表大别野签到失败。",
@@ -408,6 +415,13 @@ window.__ModuleLoader__.load({
       communityAccepted: "Coin credit has not been independently verified.",
       communityNoResult: "No community check-in record yet",
       communityRisk: "Manual verification is required. Complete it in the Miyoushe App before deciding whether to retry.",
+      communityVerifyTitle: 'Dabieye check-in needs manual verification',
+      communityVerifyHint: 'Complete Geetest yourself within two minutes to continue this check-in.',
+      communityVerifyCancel: 'Cancel verification',
+      communityVerifyReload: 'Reload verification',
+      communityVerifyWidgetFailed: 'Could not open verification. Reload it or use the Miyoushe App.',
+      communityVerifySubmitting: 'Submitting. Check the result below.',
+      communityVerifyRequestFailed: 'Could not confirm the verification action. Check the result before trying again.',
       communityBalanceRisk: "Viewing the coin balance requires manual verification in the Miyoushe App.",
       communityUnknown: "Unknown result. Check in the Miyoushe App before retrying; do not blindly resend.",
       communityBalanceFail: "Coin query failed; community check-in may still have succeeded.",
@@ -769,6 +783,10 @@ window.__ModuleLoader__.load({
 
     function CommunityResults({ t, community = {} }) {
       const { lastResult, lastError, uncertainAttempt, balance, balanceError } = community
+      if (community.captcha) return h('tr', null,
+        h('th', { scope: 'row' }, t('communityItem')),
+        h('td', null, h('span', { className: 'mys-status', 'data-outcome': 'captcha' }, t('communityOutcomeCaptcha'))),
+        h('td', null, '—'))
       const balanceText = Number.isFinite(balance?.totalPoints)
         ? `${t('communityBalance')}：${balance.totalPoints}${isCurrentCoinSnapshot(balance, balanceError) ? '' : ` · ${t('communityHistorical')}`}`
         : null
@@ -1246,6 +1264,43 @@ window.__ModuleLoader__.load({
         })) : null)
     }
 
+    function CommunityCaptcha({ t, challenge, refresh }) {
+      const [phase, setPhase] = useState('widget')
+      const [widgetVersion, setWidgetVersion] = useState(0)
+      const lock = useRef({ busy: false, solved: false, finished: false })
+      async function submit(action, result) {
+        const state = lock.current
+        if (state.busy || state.finished || (action === 'solve' && (state.solved || Date.now() >= challenge.expiresAt))) return
+        state.busy = true
+        if (action === 'solve') state.solved = true
+        setPhase('submitting')
+        try {
+          const response = await postJson('community/captcha', { action, challengeId: challenge.challengeId, ...(action === 'solve' ? { result } : {}) })
+          if (response?.ok !== true) throw new Error()
+          state.finished = true
+          setPhase('done')
+        } catch {
+          setPhase('request-failed')
+        } finally {
+          await refresh()
+          state.busy = false
+        }
+      }
+      if (phase === 'done') return null
+      return h('section', { className: 'mys-banner', 'data-tone': 'warn', 'aria-labelledby': 'mys-community-verification' },
+        h('strong', { id: 'mys-community-verification' }, t('communityVerifyTitle')),
+        h('div', { role: 'status' }, t({ widget: 'communityVerifyHint', 'widget-failed': 'communityVerifyWidgetFailed', submitting: 'communityVerifySubmitting', 'request-failed': 'communityVerifyRequestFailed' }[phase])),
+        phase === 'widget' ? h(CaptchaFrame, {
+          key: widgetVersion, t, challenge,
+          onResult: (id, result) => id === challenge.challengeId ? submit('solve', result) : undefined,
+          onError: () => { if (!lock.current.busy && !lock.current.finished) setPhase('widget-failed') },
+        }) : null,
+        h('div', { className: 'mys-banner-actions' },
+          phase === 'widget-failed' && Date.now() < challenge.expiresAt
+            ? h(Button, { size: 'sm', onClick: () => { setWidgetVersion((n) => n + 1); setPhase('widget') } }, t('communityVerifyReload')) : null,
+          h(Button, { size: 'sm', disabled: phase === 'submitting', onClick: () => submit('cancel') }, t('communityVerifyCancel'))))
+    }
+
     function useMysLogin({ t, refresh, onNotice }) {
       const [session, setSession] = useState(null)
       const [sendDiagnostic, onDiagnostic] = useState(readSendDiagnostic)
@@ -1580,6 +1635,7 @@ window.__ModuleLoader__.load({
           loginAction === null ? h(Button, { size: 'sm', onClick: loginFlow.startLogin, disabled: loginFlow.busy }, t('relogin')) : null) : null,
 
         h('div', { className: 'mys-page-section' },
+          status?.community?.captcha ? h(CommunityCaptcha, { key: status.community.captcha.challengeId, t, challenge: status.community.captcha, refresh }) : null,
           h('div', { className: 'mys-record-head' },
             h('h2', { id: 'mys-results-heading' }, t('runTitle')),
             lastResult === null ? null : h('span', { className: 'mys-record-meta' },

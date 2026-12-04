@@ -591,3 +591,57 @@ test('real Host stops a competing client observed during debounce, refreshes aut
   assert.equal(writes(a)[0].body.configRevision, enabled.status.configRevision)
   assert.equal(launch(a.tree(), a).props.disabled, true)
 })
+
+
+const communityCaptchaPath = '/api/mys/community/captcha'
+const gt3Widget = { challengeId: rev2, version: 'gt3', config: { captchaId: 'test-site', challenge: 'test-challenge' }, expiresAt: Date.now() + 120000 }
+const gt3Result = { geetest_challenge: 'test-challenge-final', geetest_validate: 'test-validate', geetest_seccode: 'test-validate|jordan' }
+const communityWidget = (view) => nodes(view).find((node) => node.type?.name === 'CommunityCaptcha')
+
+test('only a pending community challenge mounts the official verification control near results', () => {
+  const h = harness(), status = fixture()
+  assert.equal(communityWidget(h.tree(status)), undefined)
+  status.community = { ...status.community, running: true, captcha: gt3Widget }
+  status.running = true
+  const tree = h.tree(status)
+  const entry = communityWidget(tree)
+  assert.ok(entry, 'pending community run should present a verification action')
+  const view = entry.type(entry.props)
+  assert.match(text(view), /大别野.*人工验证/)
+  const frame = nodes(view).find((node) => node.type?.name === 'CaptchaFrame')
+  assert.equal(frame?.props.challenge.challengeId, rev2)
+  assert.match(text(h.tree(status)), /正在|进行中/)
+  assert.equal(h.requests.length, 0, 'render does not submit any proof')
+  assert.equal(communityWidget(h.tree(fixture())), undefined)
+})
+
+test('community proof is posted once and status is reread after submission', async () => {
+  const h = harness({ respond: (request) => request.path === communityCaptchaPath ? { ok: true } : fixture() })
+  const status = fixture()
+  status.community.captcha = gt3Widget
+  const entry = communityWidget(h.tree(status))
+  assert.ok(entry)
+  const frame = nodes(entry.type(entry.props)).find((node) => node.type?.name === 'CaptchaFrame')
+  await frame.props.onResult(rev1, gt3Result)
+  await Promise.all([frame.props.onResult(rev2, gt3Result), frame.props.onResult(rev2, gt3Result)])
+  await frame.props.onResult(rev2, gt3Result)
+  assert.deepEqual(h.requests, [
+    { path: communityCaptchaPath, method: 'POST', body: { action: 'solve', challengeId: rev2, result: gt3Result } },
+    { path: '/api/mys/status', method: 'GET' },
+  ])
+})
+
+test('cancel posts no proof and ignores subsequent widget results for that challenge', async () => {
+  const h = harness({ respond: (request) => request.path === communityCaptchaPath ? { ok: true } : fixture() })
+  const status = fixture()
+  status.community.captcha = gt3Widget
+  const entry = communityWidget(h.tree(status))
+  assert.ok(entry)
+  const children = nodes(entry.type(entry.props))
+  const frame = children.find((node) => node.type?.name === 'CaptchaFrame')
+  const cancel = children.find((node) => node.type?.name === 'Button' && text(node) === '取消验证')
+  assert.ok(cancel)
+  await cancel.props.onClick()
+  await frame.props.onResult(rev2, gt3Result)
+  assert.deepEqual(writes(h), [{ path: communityCaptchaPath, method: 'POST', body: { action: 'cancel', challengeId: rev2 } }])
+})

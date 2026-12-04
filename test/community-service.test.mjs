@@ -50,6 +50,7 @@ function setup(t, handler = () => undefined) {
   service.store.setConfig(service.config)
   service.store.setAuth(syntheticAuth())
   t.after(async () => {
+    service.communityCaptcha?.invalidate()
     if (service.runPromise) await service.runPromise
     service.dispose()
     globalThis.fetch = original
@@ -167,6 +168,7 @@ test('balance failure is independent, while CAPTCHA in either query or sign bloc
   const { service, posts } = setup(t, ({ pathname }) => {
     if (pathname === '/apihub/wapi/getUserMissionsState') return reply({ retcode: mode === 'query-captcha' ? 1034 : -1 })
     if (pathname === '/apihub/app/api/signIn' && mode === 'sign-captcha') return reply({ retcode: 1034 })
+    if (pathname === '/misc/api/createVerification' && mode === 'sign-captcha') return reply({ retcode: 1034 })
   })
   service.run('manual'); await finish(service)
   assert.equal(posts().length, 1)
@@ -769,3 +771,107 @@ test('accepted manual retry resolves a same-day uncertainty and prevents another
   assert.equal(posts().length, 2)
   assert.equal(service.statusPayload().community.lastResult.results[0].outcome, 'cached-success')
 })
+
+
+const createVerificationPath = '/misc/api/createVerification'
+const verifyVerificationPath = '/misc/api/verifyVerification'
+const captchaRoute = '/api/mys/community/captcha'
+const widgetProof = { geetest_challenge: 'widget-challenge-final', geetest_validate: 'widget-validate', geetest_seccode: 'widget-validate|jordan' }
+
+function captchaSetup(t, custom = () => undefined) {
+  let signCount = 0
+  const fixture = setup(t, async (call) => {
+    if (call.pathname === communitySignPath) signCount++
+    const override = await custom(call, signCount)
+    if (override !== undefined) return override
+    if (call.pathname === createVerificationPath) return reply({ retcode: 0, data: { gt: 'widget-site', challenge: 'widget-challenge', success: 1 } })
+    if (call.pathname === verifyVerificationPath) return reply({ retcode: 0, data: { challenge: 'server-proof' } })
+    if (call.pathname === communitySignPath) return reply({ retcode: signCount === 1 ? 1034 : 0 })
+  })
+  const { routes, service } = fixture
+  // Release any remaining lock before the base fixture awaits the run.
+  const post = async (body, req = request('community/captcha', body)) => (await routes.get(captchaRoute).fetch(req)).json()
+  const pending = async () => {
+    assert.ok(routes.has(captchaRoute), 'owner verification route must exist')
+    assert.equal((await fixture.checkin({ gameIds: [], dabieye: true })).started, true)
+    for (let i = 0; i < 20 && service.runPromise; i++) {
+      const challenge = service.statusPayload().community.captcha
+      if (challenge) return challenge
+      await new Promise((resolve) => setImmediate(resolve))
+    }
+    service.communityCaptcha?.invalidate()
+    assert.fail('expected the run to pause with a GT3 challenge')
+  }
+  return { ...fixture, post, pending }
+}
+
+test('GT3 pauses the shared run and resumes one sign write without persisting widget data', async (t) => {
+  const { service, posts, calls, post, pending, home } = captchaSetup(t)
+  const challenge = await pending()
+  const originalRun = service.runPromise
+  const status = service.statusPayload()
+  const stateFile = path.join(home, 'mys-checkin', 'state.json')
+  assert.equal(status.community.running, true)
+  assert.equal(status.community.lastError, null)
+  assert.equal(status.community.uncertainAttempt, null)
+  assert.equal(challenge.config.captchaId, 'widget-site')
+  assert.equal(service.run('manual').error.code, 'busy')
+  assert.equal(posts().length, 1)
+  assert.doesNotMatch(fs.readFileSync(stateFile, 'utf8'), /widget-site|widget-challenge/)
+  const body = { action: 'solve', challengeId: challenge.challengeId, result: widgetProof }
+  const foreign = new Request('http://owner.invalid/api/mys/community/captcha', { method: 'POST', headers: { 'content-type': 'application/json', origin: 'https://foreign.invalid' }, body: JSON.stringify(body) })
+  assert.equal((await post(body, foreign)).error.code, 'bad-request')
+  assert.equal((await post(body)).ok, true)
+  assert.equal((await post(body)).error.code, 'challenge-stale')
+  await originalRun
+  assert.deepEqual(calls.map((call) => call.pathname), [balancePath, communitySignPath, createVerificationPath, verifyVerificationPath, communitySignPath, balancePath])
+  assert.equal(posts()[1].init.headers['x-rpc-challenge'], 'server-proof')
+  assert.equal(service.statusPayload().community.captcha, null)
+  assert.equal(service.statusPayload().community.lastResult.ok, true)
+  assert.ok(service.state.runtime.community.signedDays['5'])
+  for (const output of [JSON.stringify(service.statusPayload()), fs.readFileSync(stateFile, 'utf8')]) {
+    assert.doesNotMatch(output, /widget-site|widget-challenge|widget-validate|server-proof/)
+  }
+})
+
+for (const stop of ['cancel', 'logout', 'disable']) test(stop + ' discards the pending challenge without verification or another sign', async (t) => {
+  const { service, post, pending, calls } = captchaSetup(t)
+  const { challengeId } = await pending()
+  const run = service.runPromise
+  if (stop === 'cancel') assert.equal((await post({ action: 'cancel', challengeId })).ok, true)
+  if (stop === 'logout') await service.routeLogout(request())
+  if (stop === 'disable') assert.equal((await service.routeConfig(request('config/checkin', { configRevision: service.configRevision, config: { community: { enabled: false } } }))).ok, true)
+  await run
+  assert.equal(service.statusPayload().community.captcha, null)
+  assert.equal((await post({ action: 'solve', challengeId, result: widgetProof })).error.code, 'challenge-stale')
+  assert.deepEqual(calls.map((x) => x.pathname), [balancePath, communitySignPath, createVerificationPath])
+})
+
+for (const outcome of ['second-challenge', 'unknown', 'verification-rejected', 'logout-in-flight', 'cross-midnight']) {
+  test('resumed community sign is bounded: ' + outcome, async (t) => {
+    const inVerify = deferred(), release = deferred()
+    let clock = Date.parse('2026-12-04T15:59:30Z')
+    if (outcome === 'cross-midnight') t.mock.method(Date, 'now', () => clock)
+    const { service, calls, post, pending, posts } = captchaSetup(t, async ({ pathname }, signCount) => {
+      if (pathname === verifyVerificationPath && outcome === 'verification-rejected') return reply({ retcode: -3102 })
+      if (pathname === verifyVerificationPath && ['logout-in-flight', 'cross-midnight'].includes(outcome)) {
+        inVerify.resolve(); await release.promise
+      }
+      if (pathname === communitySignPath && signCount === 2) {
+        if (outcome === 'second-challenge') return reply({ retcode: 1034 })
+        if (outcome === 'unknown') throw new Error('lost sign response')
+      }
+    })
+    const { challengeId } = await pending()
+    const run = service.runPromise
+    assert.equal((await post({ action: 'solve', challengeId, result: widgetProof })).ok, true)
+    if (outcome === 'logout-in-flight') { await inVerify.promise; await service.routeLogout(request()); release.resolve() }
+    if (outcome === 'cross-midnight') { await inVerify.promise; clock += 60000; release.resolve() }
+    await run
+    assert.equal(posts().length, ['second-challenge', 'unknown'].includes(outcome) ? 2 : 1)
+    assert.equal(calls.filter((x) => x.pathname === createVerificationPath).length, 1)
+    assert.equal(service.statusPayload().community.captcha, null)
+    assert.equal(Boolean(service.statusPayload().community.uncertainAttempt), outcome === 'unknown')
+    assert.equal(Boolean(service.statusPayload().community.lastResult?.ok), false)
+  })
+}

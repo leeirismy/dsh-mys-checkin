@@ -118,6 +118,7 @@ test('service wiring: routes, login, status', async (t) => {
   t.after(() => service.dispose())
 
   assert.deepEqual([...ctx.routes.keys()].sort(), [
+    '/api/mys/community/captcha',
     '/api/mys/config/checkin',
     '/api/mys/login/cancel',
     '/api/mys/login/captcha-frame',
