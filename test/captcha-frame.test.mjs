@@ -46,6 +46,17 @@ test('static CAPTCHA document is no-store and refuses host/network capabilities 
   assert.doesNotMatch(html, /api\/mys|phone|stoken|cookie_token|https:\/\/evil/)
 })
 
+test('the direct and Desktop srcdoc policies permit the GT3 challenge JSONP origin without script wildcards or telemetry', async () => {
+  const response = captchaFrameResponse()
+  const headers = response.headers.get('content-security-policy')
+  const html = await response.text()
+  const meta = html.match(/http-equiv="Content-Security-Policy" content="([^"]+)"/)[1]
+  assert.equal(headers, `${meta}; frame-ancestors 'self'`)
+  const scriptSources = meta.split(';').find((directive) => directive.trimStart().startsWith('script-src ')).trim().split(/\s+/)
+  assert.ok(scriptSources.includes('https://apiv6.geetest.com'), 'GT3 loads its challenge from apiv6.geetest.com as JSONP')
+  assert.ok(!scriptSources.some((source) => source.includes('*') || source.includes('monitor.geetest.com')))
+})
+
 for (const version of ['gt4', 'gt3']) test(`${version} sandbox only initializes from its parent and returns whitelisted proof once`, async () => {
   const f = await frame(version)
   f.send({}, {})
