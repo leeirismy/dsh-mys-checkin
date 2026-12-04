@@ -14,17 +14,22 @@ const source = fs.readFileSync(new URL('../client.js', import.meta.url), 'utf8')
 function harness({ respond = () => { throw new Error('Unexpected offline request') }, locale = 'zh', keepPanel = false } = {}) {
   let plugin, dictionaries, panel, verified
   const slots = new Map(), requests = [], timers = new Map(), imports = []
-  let timerId = 0, hookIndex = 0
+  let timerId = 0, hookIndex = 0, renderingBadge = false, badgeEffect
+  const badgeState = []
   const React = {
     createElement: (type, props, ...children) => ({ type, props: { ...props, children } }),
     useState(init) {
       const index = hookIndex++
+      if (renderingBadge) {
+        if (!(index in badgeState)) badgeState[index] = typeof init === 'function' ? init() : init
+        return [badgeState[index], (value) => { badgeState[index] = value }]
+      }
       if (index === 2) return [verified ?? null, (value) => { verified = value }]
       const value = typeof init === 'function' ? init() : init
       // Share only the controller across two explicit element descriptions.
       return [keepPanel && value?.runNow && value?.refresh ? (panel ??= value) : value, () => {}]
     },
-    useEffect: () => {}, useRef: (current) => ({ current }),
+    useEffect: (fn) => { if (renderingBadge) badgeEffect ??= fn }, useRef: (current) => ({ current }),
     useCallback: (fn) => fn, useMemo: (fn) => fn(),
   }
   vm.runInNewContext(source, {
@@ -38,6 +43,7 @@ function harness({ respond = () => { throw new Error('Unexpected offline request
     clearTimeout: (id) => timers.delete(id),
     fetch: async (url, init) => {
       const request = { path: new URL(url).pathname, method: init.method ?? 'GET', ...(init.body !== undefined && { body: JSON.parse(init.body) }) }
+      if (new URL(url).search) request.query = new URL(url).search
       requests.push(request)
       const response = await respond(request)
       return { status: 200, text: async () => JSON.stringify(response) }
@@ -52,6 +58,17 @@ function harness({ respond = () => { throw new Error('Unexpected offline request
   return {
     tree: (status) => { hookIndex = 0; return slots.get('main')({ t, __status: status }) }, t, requests, imports, ...plugin.units,
     refreshPanel: () => panel.refresh(),
+    badge() {
+      const entry = slots.get('shell.overlay')({})
+      renderingBadge = true; hookIndex = 0
+      try { return entry.type(entry.props) } finally { renderingBadge = false }
+    },
+    async tickBadge() {
+      badgeEffect()
+      const [id, { fn }] = timers.entries().next().value
+      timers.delete(id)
+      await fn()
+    },
     tickSave() {
       assert.equal(timers.size, 1)
       const [id, { fn, delay }] = timers.entries().next().value
@@ -644,4 +661,26 @@ test('cancel posts no proof and ignores subsequent widget results for that chall
   await cancel.props.onClick()
   await frame.props.onResult(rev2, gt3Result)
   assert.deepEqual(writes(h), [{ path: communityCaptchaPath, method: 'POST', body: { action: 'cancel', challengeId: rev2 } }])
+})
+
+
+test('proof processing never presents a historical acceptance as the current outcome', () => {
+  const h = harness(), status = fixture()
+  status.community.verificationChecking = true
+  status.community.lastResult = { ok: true, results: [{ gid: '5', outcome: 'success' }] }
+  const row = nodes(h.tree(status)).find((node) => node.type?.name === 'CommunityResults')
+  const description = text(row.type(row.props))
+  assert.match(description, /正在核验/)
+  assert.doesNotMatch(description, /接口已接受/)
+})
+
+
+test('a pending community challenge is discoverable outside the check-in panel', async () => {
+  const h = harness({ respond: (req) => {
+    assert.equal(req.query, '?purpose=attention')
+    return { ok: true, lastError: null, communityVerificationExpiresAt: Date.now() + 60000 }
+  } })
+  assert.equal(h.badge(), null)
+  await h.tickBadge()
+  assert.match(text(h.badge()), /大别野.*侧栏.*米游社签到/)
 })

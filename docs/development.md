@@ -36,8 +36,9 @@ node --check lib/service.js
 | `GET /api/mys/status` | 读取状态、配置、`checkinProtocol: 1` 及配置、账号版本 |
 | `POST /api/mys/config/checkin` | 提交 `{config,configRevision}`，仅在版本一致且原子保存成功后应用 |
 | `POST /api/mys/run/checkin` | 提交 `{gameIds,dabieye,accountRevision}`，宿主核对账号与已保存项目后才开始执行 |
+| `POST /api/mys/community/captcha` | 仅接收当前大别野挑战的 `{action,challengeId,result?}`，一次性提交或取消；回执不是签到结果 |
 
-旧的配置及手动签到路由不提供回退。版本或目标冲突不自动重试。游戏与大别野共用一次运行的锁，但保留独立结果；遇到人机验证时停止后续写入、避免重复签到，以及旧配置不能误启用大别野，都是应保留的回归边界。
+旧的配置及手动签到路由不提供回退。版本或目标冲突不自动重试。游戏与大别野共用一次运行的锁，但保留独立结果。只有大别野接口明确返回可处理的验证请求时，才等待人工极验；其它验证停止后续写入。验证码、验证结果和签到续跑凭证不持久化。
 
 ## 提交与反馈
 

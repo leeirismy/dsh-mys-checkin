@@ -153,3 +153,14 @@ test('standalone Dabieye diagnostic survives reload without erasing prior succes
     store.close()
   }
 })
+
+
+test('reload restores only known non-sensitive verification end states', () => {
+  for (const code of ['cancelled', 'expired', 'failed', 'invalidated', 'unexpected-proof']) {
+    const store = storeFor({ runtime: { community: { lastResult: { results: [{ gid: '5', outcome: 'captcha', verificationStatus: code, proof: 'unexpected-proof' }] } } } })
+    const item = store.get().runtime.community.lastResult.results[0]
+    assert.equal(item.verificationStatus, code === 'unexpected-proof' ? undefined : code)
+    assert.doesNotMatch(JSON.stringify(item), /unexpected-proof/)
+    store.close()
+  }
+})

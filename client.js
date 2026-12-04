@@ -175,7 +175,13 @@ window.__ModuleLoader__.load({
       communityNoResult: "尚无社区签到记录",
       communityRisk: "需要人工验证：请在米游社 App 手动处理后再决定是否重试。",
       communityVerifyTitle: '大别野签到需要人工验证',
-      communityVerifyHint: '请在两分钟内亲自完成极验，通过后继续本轮签到。',
+      communityVerifyHint: '请亲自完成极验（最多两分钟），通过后继续本轮签到。',
+      communityVerifyChecking: '正在核验并继续本轮签到…',
+      communityVerifyCancelled: '本轮验证已取消，未继续签到。',
+      communityVerifyExpired: '本轮验证已过期，未继续签到。',
+      communityVerifyInvalidated: '签到设置已变更，本轮验证已作废。',
+      communityVerifyRejected: '本轮验证未通过，请在米游社 App 处理。',
+      communityVerifyBadge: '大别野需要人工验证，请打开侧栏「米游社签到」。',
       communityVerifyCancel: '取消验证',
       communityVerifyReload: '重新加载验证',
       communityVerifyWidgetFailed: '未能打开验证。可重新加载，或到米游社 App 处理。',
@@ -416,7 +422,13 @@ window.__ModuleLoader__.load({
       communityNoResult: "No community check-in record yet",
       communityRisk: "Manual verification is required. Complete it in the Miyoushe App before deciding whether to retry.",
       communityVerifyTitle: 'Dabieye check-in needs manual verification',
-      communityVerifyHint: 'Complete Geetest yourself within two minutes to continue this check-in.',
+      communityVerifyHint: 'Complete Geetest yourself to continue this check-in. You have up to two minutes.',
+      communityVerifyChecking: 'Verifying and continuing this check-in…',
+      communityVerifyCancelled: 'Verification was canceled. Check-in did not resume.',
+      communityVerifyExpired: 'Verification expired. Check-in did not resume.',
+      communityVerifyInvalidated: 'Settings changed. This verification is no longer valid.',
+      communityVerifyRejected: 'Verification was not accepted. Use the Miyoushe App.',
+      communityVerifyBadge: 'Dabieye needs manual verification. Open Miyoushe Check-in in the sidebar.',
       communityVerifyCancel: 'Cancel verification',
       communityVerifyReload: 'Reload verification',
       communityVerifyWidgetFailed: 'Could not open verification. Reload it or use the Miyoushe App.',
@@ -783,9 +795,9 @@ window.__ModuleLoader__.load({
 
     function CommunityResults({ t, community = {} }) {
       const { lastResult, lastError, uncertainAttempt, balance, balanceError } = community
-      if (community.captcha) return h('tr', null,
+      if (community.captcha || community.verificationChecking) return h('tr', null,
         h('th', { scope: 'row' }, t('communityItem')),
-        h('td', null, h('span', { className: 'mys-status', 'data-outcome': 'captcha' }, t('communityOutcomeCaptcha'))),
+        h('td', null, h('span', { className: 'mys-status', 'data-outcome': 'captcha', role: 'status' }, t(community.verificationChecking ? 'communityVerifyChecking' : 'communityOutcomeCaptcha'))),
         h('td', null, '—'))
       const balanceText = Number.isFinite(balance?.totalPoints)
         ? `${t('communityBalance')}：${balance.totalPoints}${isCurrentCoinSnapshot(balance, balanceError) ? '' : ` · ${t('communityHistorical')}`}`
@@ -801,6 +813,7 @@ window.__ModuleLoader__.load({
         error: 'communityOutcomeError', skipped: 'communityOutcomeSkipped', none: 'communityNoResult',
       }
       const accepted = outcome === 'success' || outcome === 'cached-success'
+      const verificationNote = { cancelled: 'communityVerifyCancelled', expired: 'communityVerifyExpired', invalidated: 'communityVerifyInvalidated', failed: 'communityVerifyRejected' }[item?.verificationStatus]
       const diagnostic = lastError && !['captcha', 'unknown'].includes(lastError.code) ? lastError.message : null
       const note = accepted ? t('communityAccepted') : !captcha && !unknown ? diagnostic || item?.message : null
       const record = (item ? lastResult : null)
@@ -812,7 +825,7 @@ window.__ModuleLoader__.load({
           ? h('small', { className: 'mys-game-meta' }, recordTime(record, COMMUNITY_ZONE, record.day, t)) : null),
         h('td', null, h('span', { className: 'mys-status', 'data-outcome': outcome }, t(outcomes[outcome] ?? 'communityOutcomeError'))),
         h('td', null,
-          captcha ? h('div', { className: 'mys-status', 'data-outcome': 'captcha', role: 'status' }, t(accepted ? 'communityBalanceRisk' : 'communityRisk')) : null,
+          captcha ? h('div', { className: 'mys-status', 'data-outcome': 'captcha', role: 'status' }, t(verificationNote ?? (accepted ? 'communityBalanceRisk' : 'communityRisk'))) : null,
           unknown ? h('div', { className: 'mys-status', 'data-outcome': 'unknown', role: 'status' }, t('communityUnknown')) : null,
           balanceText ? h('div', null, balanceText) : null,
           note ? h('div', null, note) : (balanceText || captcha || unknown ? null : '—')))
@@ -1393,9 +1406,9 @@ window.__ModuleLoader__.load({
 
     const BADGE_DISMISS_KEY = 'dsh.mys-checkin.dismissed-at'
 
-    /** Frame-wide status pill: shows when the last run failed, until dismissed. */
+    /** Frame-wide status pill for a pending verification or the last game error. */
     function OverlayBadge({ t }) {
-      const [lastError, setLastError] = useState(null)
+      const [attention, setAttention] = useState(null)
       const [dismissed, setDismissed] = useState(() => {
         try {
           return window.localStorage.getItem(BADGE_DISMISS_KEY)
@@ -1408,13 +1421,13 @@ window.__ModuleLoader__.load({
         let stopped = false
         let timer
         const tick = async () => {
-          try {
-            const body = await requestJson('status')
-            if (!stopped) setLastError(body?.lastError ?? null)
-          } catch {
-            if (!stopped) setLastError(null)
-          }
-          if (!stopped) timer = setTimeout(tick, 60000)
+          let body = null
+          try { body = await requestJson('status?purpose=attention') } catch { /* Clear stale notices. */ }
+          if (stopped) return
+          const expiresAt = body?.communityVerificationExpiresAt
+          setAttention({ lastError: body?.lastError ?? null, expiresAt })
+          const remaining = expiresAt - Date.now()
+          timer = setTimeout(tick, remaining > 0 ? Math.min(15000, remaining) : 15000)
         }
         timer = setTimeout(tick, 4000)
         return () => {
@@ -1423,7 +1436,10 @@ window.__ModuleLoader__.load({
         }
       }, [])
 
-      if (lastError === null || lastError === undefined) return null
+      if (attention?.expiresAt > Date.now()) return h('div', { className: 'mys-badge', 'data-tone': 'warn', role: 'status' },
+        h('span', { className: 'mys-badge-text' }, t('communityVerifyBadge')))
+      const lastError = attention?.lastError
+      if (lastError == null) return null
       const at = String(lastError.at ?? '')
       if (dismissed === at) return null
       const captcha = gameCaptcha(lastError.code)
