@@ -114,8 +114,9 @@ function communityCheckbox(tree, h) {
 const writes = (h) => h.requests.filter((item) => item.method === 'POST')
 function deferred() { return Promise.withResolvers() }
 
-test('primary controls and one shared results table precede the closed settings and account disclosures', () => {
+test('targets and plan are visible before results; only advanced settings and diagnostics start closed', () => {
   const h = harness(), status = fixture()
+  status.config.windows = [{ start: '09:00', end: '10:00' }]
   status.lastResult = { at: 123, date: '1970-01-01', reason: 'manual', results: [
     { game: 'genshin', label: '原神', outcome: 'signed', uid: '123456', totalDays: 2 },
     { game: 'starrail', label: '星穹铁道', outcome: 'error' },
@@ -123,14 +124,18 @@ test('primary controls and one shared results table precede the closed settings 
   status.lastError = { code: 'CAPTCHA', message: 'synthetic verification required' }
   const all = nodes(h.tree(status))
   const disclosures = all.filter((node) => node.type === 'details')
-  const settings = disclosures.find((node) => nodes(node).includes(communityCheckbox(node, h)))
+  const settings = disclosures.find((node) => text(node).includes(h.t('advanced')))
+  const target = communityCheckbox(all, h)
+  const start = all.find((node) => node.props?.type === 'time' && node.props.value === '09:00')
+  assert.ok(target && start && !disclosures.some((node) => nodes(node).includes(target) || nodes(node).includes(start)))
   const account = disclosures.find((node) => nodes(node).some((item) => item.type?.name === 'Button' && text(item) === h.t('verify')))
   assert.ok(settings && account && settings !== account, 'settings and diagnostics have separate disclosures')
   assert.ok(!settings.props.open && !account.props.open)
   const tables = all.filter((node) => node.type === 'table')
   assert.equal(tables.length, 1, 'game results share one table')
   assert.match(text(tables[0]), /原神.*成功.*星穹铁道.*失败/)
-  assert.ok(all.indexOf(tables[0]) < all.indexOf(settings))
+  assert.ok(all.indexOf(target) < all.indexOf(start) && all.indexOf(start) < all.indexOf(tables[0]))
+  assert.ok(all.indexOf(start) < all.indexOf(launch(all, h)) && all.indexOf(launch(all, h)) < all.indexOf(tables[0]))
   assert.ok(all.indexOf(tables[0]) < all.indexOf(account))
   const switches = all.filter((node) => node.type?.name === 'Switch' && node.props.label === h.t('enabled'))
   assert.equal(switches.length, 1)
@@ -158,6 +163,40 @@ test('Dabieye is a row in the shared table even if no game has a result', () => 
   }
 })
 
+test('a newer Dabieye attempt supersedes yesterday’s success, even after interruption', () => {
+  const h = harness(), status = fixture()
+  status.community.lastResult = { at: Date.parse('2020-11-17T20:00:00Z'), day: '2020-11-18', ok: true, results: [{ gid: '5', outcome: 'success' }] }
+  status.community.uncertainAttempt = { gid: '5', at: Date.parse('2020-11-18T20:00:00Z'), day: '2020-11-19' }
+  for (const running of [false, true]) {
+    status.community.running = running
+    const entry = nodes(h.tree(status)).find((node) => node.type?.name === 'CommunityResults')
+    const row = entry.type(entry.props)
+    const badge = nodes(row).find((node) => node.type === 'span' && node.props['data-outcome'])
+    assert.equal(badge.props['data-outcome'], running ? 'running' : 'unknown')
+    assert.match(text(row), /2020-11-19 04:00:00/)
+    assert.doesNotMatch(text(row), /接口已接受|积分到账未独立验证|2020-11-18/)
+    // A combined run can still be in the game phase with a previous unresolved marker.
+    assert.match(text(row), /先在米游社 App 核对/)
+    if (running) {
+      assert.equal(text(badge), '任务进行中')
+      assert.match(text(row), /尚未确认/)
+      assert.doesNotMatch(text(row), /结果不明|签到中/)
+    }
+  }
+})
+
+test('window editing explains automatic end-time adjustment in both languages', () => {
+  for (const [locale, hint] of [['zh', /结束时间.*1 分钟/], ['en', /end time.*1 minute/]]) {
+    const h = harness({ locale, keepPanel: true })
+    const status = fixture({ ...config(), windows: [{ start: '09:00', end: '10:00' }] })
+    const tree = h.tree(status)
+    const times = (view) => nodes(view).filter((n) => n.props.type === 'time')
+    times(tree)[0].props.onChange({ target: { value: '11:00' } })
+    assert.equal(times(h.tree())[1].props.value, '11:01')
+    assert.match(text(tree), hint)
+  }
+})
+
 test('balance verification after an accepted Dabieye sign does not replace the sign outcome', () => {
   const h = harness(), status = fixture()
   status.community.lastResult = { ok: false, results: [{ gid: '5', outcome: 'success' }] }
@@ -177,20 +216,58 @@ test('an automatic plan is not shown as the next run while signed out or without
   assert.match(text(h.tree(empty)), /未选项目/)
 })
 
-test('the no-target hint opens and focuses the settings without writing', () => {
+test('the no-target hint focuses the visible targets without writing', () => {
   const h = harness()
   const all = nodes(h.tree(fixture(config([], false))))
   const button = all.find((node) => node.type?.name === 'Button' && text(node) === '查看签到项目')
   assert.ok(button)
-  const details = all.find((node) => node.type === 'details' && node.props.id === button.props['aria-controls'])
-  assert.ok(details)
+  const group = all.find((node) => node.props.id === button.props['aria-controls'])
+  assert.ok(group && communityCheckbox(group, h))
+  assert.equal(group.props.tabIndex, -1)
   let focused = false
-  const element = { open: false, firstElementChild: { focus: () => { focused = true } } }
-  details.props.ref.current = element
+  group.props.ref.current = { focus: () => { focused = true } }
   button.props.onClick()
-  assert.equal(element.open, true)
   assert.equal(focused, true)
   assert.deepEqual(writes(h), [])
+})
+
+test('game choices and their results use matching offline icons and preserve their labels', () => {
+  const h = harness(), status = fixture()
+  const ids = ['genshin', 'starrail', 'zzz', 'honkai3', 'tears', 'bh2']
+  status.games = ids.map((id) => ({ id, label: `game-${id}` }))
+  status.lastResult = { results: ids.map((game) => ({ game, outcome: 'signed' })) }
+  const all = nodes(h.tree(status))
+  function icon(parent) {
+    const entry = nodes(parent).find((node) => node.type?.name === 'GameIcon')
+    assert.ok(entry, 'a local game image accompanies each name')
+    const img = entry.type(entry.props)
+    assert.equal(img.props.alt, '')
+    assert.match(img.props.src, /^data:image\//)
+    return img.props.src
+  }
+  const sources = ids.map((id) => {
+    const choice = all.find((n) => n.type === 'label' && text(n).includes(`game-${id}`))
+    const result = all.find((n) => n.type === 'th' && text(n).trim() === id)
+    assert.equal(icon(choice), icon(result))
+    return icon(choice)
+  })
+  assert.equal(new Set(sources).size, ids.length)
+  assert.deepEqual(h.requests, [])
+})
+
+test('visible account balance distinguishes missing, zero, stale and failed readings', () => {
+  const h = harness(), status = fixture()
+  const day = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Shanghai' }).format(new Date())
+  const summary = () => text(nodes(h.tree(status)).find((n) => n.props.className === 'mys-overview'))
+  assert.match(summary(), /尚无积分查询快照/)
+  status.community.balance = { day, totalPoints: 0 }
+  assert.match(summary(), /米游币余额.*0/)
+  assert.doesNotMatch(summary(), /历史积分快照/)
+  status.community.balanceError = { message: 'offline' }
+  assert.match(summary(), /历史积分快照/)
+  status.community.balanceError = null
+  status.community.balance = { day: '2020-01-01', totalPoints: 57 }
+  assert.match(summary(), /57.*历史积分快照/)
 })
 
 test('projects share one group and disable the sole manual action at the moment of edit', async () => {

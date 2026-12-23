@@ -83,28 +83,72 @@ window.__ModuleLoader__.load({
 .mys-dialog{max-height:calc(100dvh - 48px);overflow:auto;box-sizing:border-box;width:min(380px,100%);background:var(--dsw-alias-bg-layer-1,#fff);border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:12px;box-shadow:0 24px 60px rgba(0,0,0,.35);color:var(--dsw-alias-label-primary)}
 .mys-dialog-title{margin:0;font-size:16px;font-weight:600}
 .mys-dialog-foot{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
-.mys-details{font-size:13px}
-.mys-details summary{cursor:pointer;color:var(--dsw-alias-label-secondary,#4b5563);font-size:13px;line-height:22px}
-.mys-details[open] summary{margin-bottom:8px}
-.mys-hint{font-size:12px;line-height:18px;color:var(--dsw-alias-label-tertiary)}
+.mys-hint{font-size:12px;line-height:18px;color:var(--dsw-alias-label-secondary)}
 .mys-list{display:flex;flex-direction:column;gap:8px}
-.mys-page{box-sizing:border-box;height:100%;overflow:auto;color:var(--dsw-alias-label-primary);padding:24px clamp(16px,4vw,40px) 32px;display:flex;flex-direction:column;gap:10px}
-.mys-page>*{width:100%;max-width:880px;margin-inline:auto;flex:none}
-.mys-page-head,.mys-overview{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px}
-.mys-page-title{margin:0;font-size:20px;font-weight:600;line-height:28px}
-.mys-overview{padding:6px 0 10px;border-bottom:1px solid var(--dsw-alias-border-l2)}
-.mys-avatar{width:28px;height:28px;border-radius:50%;object-fit:cover;flex:none;background:var(--dsw-alias-bg-layer-3);display:grid;place-items:center;font-size:12px;font-weight:600;color:var(--dsw-alias-label-secondary)}
-.mys-account-name{font-size:13px;font-weight:600;overflow-wrap:anywhere}
-.mys-schedule-inline{display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px;font-size:12px;color:var(--dsw-alias-label-secondary)}
-.mys-schedule-inline label{white-space:nowrap}
-.mys-page-section{display:flex;flex-direction:column;gap:6px;padding-block:2px 6px}
-.mys-page-section h2,.mys-page-section h3{margin:0;font-size:14px;font-weight:600;line-height:22px}
+.mys-page{
+  --mys-brand:var(--dsw-alias-brand-primary);
+  --mys-soft:color-mix(in srgb,var(--mys-brand) 8%,transparent);
+  --mys-line:var(--dsw-alias-border-l1);
+  container:mys / inline-size;box-sizing:border-box;height:100%;min-width:0;overflow:auto;
+  display:flex;flex-direction:column;gap:14px;padding:24px clamp(12px,3%,32px) 36px;
+  color:var(--dsw-alias-label-primary);overflow-wrap:anywhere;
+  background:linear-gradient(165deg,var(--mys-soft),transparent 380px),var(--dsw-alias-bg-base);
+}
+.mys-page>:not(.mys-overlay){box-sizing:border-box;width:100%;max-width:880px;margin-inline:auto;flex:none}
+.mys-page-head,.mys-overview,.mys-plan-head,.mys-plan-footer{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px}
+.mys-page-title{display:flex;align-items:center;gap:10px;margin:0;font-size:21px;font-weight:650;line-height:30px}
+.mys-page-title img{border-radius:10px}
+.mys-page-section,.mys-overview,.mys-disclosure{
+  background:var(--dsw-alias-bg-layer-1);border:1px solid var(--mys-line);border-radius:16px;
+  padding:16px 20px;box-shadow:0 3px 12px color-mix(in srgb,var(--dsw-alias-label-primary) 4%,transparent);
+}
+.mys-overview{padding-block:14px}
+.mys-avatar{position:relative;overflow:hidden;width:40px;height:40px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:17px;font-weight:600;background:var(--mys-soft);color:var(--mys-brand)}
+.mys-avatar img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.mys-account-name{font-size:15px;font-weight:600;min-width:0}
+.mys-account .mys-tag{border-radius:20px;padding:2px 9px;font-size:12px}
+.mys-coins{display:flex;align-items:center;gap:6px;font-size:13px;font-variant-numeric:tabular-nums}
+.mys-coins svg{flex:none;color:var(--dsw-alias-state-warn-primary)}
+.mys-page-section,.mys-page-section .mys-settings-group{display:flex;flex-direction:column;gap:12px}
+.mys-page-section h2,.mys-page-section h3{margin:0;font-size:15px;font-weight:600;line-height:22px}
+.mys-page-section h2:before{content:'';display:inline-block;width:3px;height:14px;background:var(--mys-brand);border-radius:4px;margin-right:9px;vertical-align:-1px}
+.mys-page-section .mys-card-head-text{flex-direction:row;flex-wrap:wrap;align-items:baseline;gap:4px 12px}
+.mys-page-section .mys-card-desc,.mys-page-section .mys-row-desc{color:var(--dsw-alias-label-secondary)}
+.mys-page-section .mys-row-title{font-size:14px;font-weight:500}
+.mys-choices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.mys-choices .mys-row{flex-wrap:nowrap;padding:10px 12px;border:1px solid var(--dsw-alias-border-l2);border-radius:11px;cursor:pointer;transition:background .15s,border-color .15s}
+.mys-choices .mys-row[data-community]{grid-column:1/-1}
+.mys-choices .mys-row:has(:checked){background:var(--mys-soft);border-color:color-mix(in srgb,var(--mys-brand) 52%,var(--mys-line))}
+.mys-choices .mys-row:hover:not(:has(:disabled)){border-color:var(--mys-brand)}
+.mys-choices .mys-row:has(:disabled){cursor:default;opacity:.65}
+.mys-choices .mys-row:has(:focus-visible),#mys-settings:focus-visible{outline:2px solid var(--mys-brand);outline-offset:2px}
+.mys-choices input[type=checkbox]{accent-color:var(--mys-brand);width:17px;height:17px;cursor:inherit}
+.mys-game-icon{flex:none;border-radius:50%;object-fit:cover}
+.mys-choices [data-community] img{border-radius:10px}
+.mys-schedule-inline{display:flex;align-items:center;gap:9px;font-size:13px}
+.mys-schedule-inline label{cursor:pointer}
+.mys-plan-grid{display:grid;grid-template-columns:minmax(330px,1.1fr) minmax(0,1fr);align-items:start;gap:18px}
+.mys-plan-grid>.mys-row{align-items:flex-start;border-left:1px solid var(--mys-line);padding-left:18px}
+.mys-plan-grid .mys-row-label{gap:6px}
+.mys-plan-grid .mys-list{gap:6px}
+.mys-plan-grid .mys-time{height:32px;font-size:13px;border-radius:8px;max-width:100%;font-variant-numeric:tabular-nums}
+.mys-plan-grid .mys-btn-ghost:disabled{display:none}
+.mys-plan-footer{padding-top:12px;border-top:1px solid var(--mys-line)}
+.mys-plan-footer .mys-list{gap:4px;flex:1 1 180px}
+.mys-plan-footer .mys-btn-primary{min-width:112px;border-radius:10px;position:relative;overflow:hidden}
+.mys-plan-footer .mys-btn-primary[aria-busy=true]:after{content:'';position:absolute;inset:auto 0 0;height:3px;background:currentColor;animation:mys-running 1.4s ease-in-out infinite}
+@keyframes mys-running{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+@media(prefers-reduced-motion:reduce){.mys-plan-footer .mys-btn-primary[aria-busy=true]:after{animation:none}}
 .mys-record-head{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px}
 .mys-record-meta{font-size:12px;line-height:18px;color:var(--dsw-alias-label-secondary);overflow-wrap:anywhere}
 .mys-log-snapshot{display:flex;flex-direction:column;gap:4px;padding-bottom:6px;border-bottom:1px solid var(--dsw-alias-border-l2)}
 .mys-log-snapshot h4{margin:0;font-size:12px;font-weight:600;line-height:18px}
 .mys-game-table{width:100%;table-layout:fixed;border-collapse:collapse;font-size:12px;line-height:18px;text-align:left;overflow-wrap:anywhere}
-.mys-game-table th,.mys-game-table td{padding:6px 8px 6px 0;border-bottom:1px solid var(--dsw-alias-border-l2);vertical-align:top}
+.mys-game-table th,.mys-game-table td{padding:10px 8px;border-bottom:1px solid var(--mys-line);vertical-align:middle}
+.mys-game-table thead{background:var(--dsw-alias-bg-layer-2)}
+.mys-game-table .mys-game-icon{float:left;margin:2px 9px 2px 0;width:28px;height:28px}
+.mys-game-table span.mys-status{display:inline-block;border-radius:8px;padding:2px 7px;background:color-mix(in srgb,currentColor 9%,transparent);font-weight:500}
+.mys-game-table .mys-empty{text-align:center;padding:16px}
 .mys-game-table thead th{font-weight:400;color:var(--dsw-alias-label-secondary)}
 .mys-game-table thead th:first-child{width:40%}
 .mys-game-table thead th:nth-child(2){width:25%}
@@ -115,11 +159,27 @@ window.__ModuleLoader__.load({
 .mys-status[data-outcome=signed],.mys-status[data-outcome=already],.mys-status[data-outcome=success],.mys-status[data-outcome=cached-success]{color:var(--dsw-alias-state-success-primary)}
 .mys-status[data-outcome=captcha],.mys-status[data-outcome=unknown],.mys-status[data-outcome=auth-unavailable],.mys-status[data-outcome=first-bind],.mys-status[data-outcome=not-bound]{color:var(--dsw-alias-state-warn-label)}
 .mys-status[data-outcome=expired],.mys-status[data-outcome=error]{color:var(--dsw-alias-state-error-primary)}
-.mys-disclosure{border-top:1px solid var(--dsw-alias-border-l2)}
-.mys-disclosure>summary{padding:9px 0;cursor:pointer;font-size:13px;font-weight:500;line-height:20px}
+.mys-disclosure{padding-block:0}
+.mys-disclosure>summary{padding:14px 0;cursor:pointer;font-size:14px;font-weight:500;line-height:20px}
+.mys-disclosure>summary::marker{color:var(--dsw-alias-label-secondary)}
+.mys-disclosure>.mys-grid{padding:4px 0 16px}
 .mys-disclosure>summary:focus-visible{outline:var(--dsw-focus-ring-width,2px) solid var(--dsw-focus-ring-color,var(--dsw-alias-brand-primary));outline-offset:2px}
-.mys-disclosure>summary .mys-meta{margin-inline-start:8px;font-weight:400;color:var(--dsw-alias-label-secondary);overflow-wrap:anywhere}
-.mys-disclosure-body{display:flex;flex-direction:column;gap:12px;padding:4px 0 8px}
+.mys-disclosure-body{display:flex;flex-direction:column;gap:16px;padding:4px 0 16px}
+@container mys (max-width:710px){
+  .mys-choices{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .mys-plan-grid{grid-template-columns:minmax(0,1fr);gap:14px}
+  .mys-plan-grid>.mys-row{padding-left:0;border-left:none}
+}
+@container mys (max-width:490px){
+  .mys-page-section,.mys-overview,.mys-disclosure{padding-inline:12px;border-radius:12px}
+  .mys-choices{grid-template-columns:minmax(0,1fr);gap:7px}
+  .mys-choices .mys-row{padding:8px 10px}
+  .mys-plan-footer .mys-btn-primary{flex-grow:1}
+  .mys-game-table th,.mys-game-table td{padding:8px 3px}
+  .mys-game-table .mys-game-icon{float:none;display:block;margin:0 0 5px;width:24px;height:24px}
+  .mys-game-table span.mys-status{padding-inline:4px}
+  .mys-game-table thead th:first-child{width:34%}
+}
 .mys-badge{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:55;display:flex;align-items:center;gap:8px;max-width:min(560px,calc(100vw - 32px));box-sizing:border-box;padding:6px 10px;border-radius:999px;font-size:12px;line-height:18px;background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-state-error-primary);border:1px solid var(--dsw-alias-state-error-secondary);pointer-events:auto}
 .mys-badge[data-tone=warn]{color:var(--dsw-alias-state-warn-label);border-color:var(--dsw-alias-state-warn-secondary)}
 .mys-badge-text{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -189,6 +249,8 @@ window.__ModuleLoader__.load({
       communityVerifyRequestFailed: '未能确认验证操作，请查看签到结果，不要重复提交。',
       communityBalanceRisk: "查询米游币余额时需要人工验证，请在米游社 App 处理。",
       communityUnknown: "结果不明：请先在米游社 App 核对，不要盲目重复请求。",
+      communityRunActive: '任务进行中',
+      communityPending: '大别野签到结果尚未确认。重试前请先在米游社 App 核对。',
       communityBalanceFail: "积分查询失败；不代表大别野签到失败。",
       communityHistorical: "历史积分快照",
       communityCurrent: "今日查询快照",
@@ -214,7 +276,8 @@ window.__ModuleLoader__.load({
       sendDiag: '最近一次发送诊断', sendDiagEmpty: '尚未记录发送尝试。',
       diag_start: '创建登录流程', diag_send: '发送短信', diag_notSent: '未提交发送', diag_confirmed: '官方已确认发送',
       diag_challenge: '需要人工验证', diag_rejected: '请求未获受理', diag_unknown: '发送结果未确认', diagPoll: '查询发送状态失败',
-      checkinSettings: '签到设置',
+      planTitle: '签到计划',
+      startTime: '窗口 {index} 开始时间', endTime: '窗口 {index} 结束时间',
       showTargets: '查看签到项目',
       showAccount: '查看当前账号',
       scheduleLogin: '待登录',
@@ -241,14 +304,13 @@ window.__ModuleLoader__.load({
       lastRefresh: '最近续期',
       never: '从未',
       auto: '自动签到',
-      autoDesc: '开启后，每天只在时间窗口内执行一次；随机时刻可以避免整点请求特征。',
       enabled: '启用自动签到',
       windows: '时间窗口',
-      windowsDesc: '每个窗口内随机选择一个时刻执行。开始时间晚于结束时间时，自动把结束时间设为开始时间 +1 分钟。',
+      windowsDesc: '每天随机执行一次。结束时间不晚于开始时，会自动调整为开始后 1 分钟。',
       addWindow: '添加窗口',
       remove: '删除',
       runWhenMissed: '错过窗口后补跑',
-      runWhenMissedDesc: '如果 DSH 在窗口结束后才启动，且当天还没签过，则在几分钟内随机补跑一次。',
+      runWhenMissedDesc: '启动时若已错过窗口且当天未签到，几分钟内自动补签。',
       nextRun: '下次执行',
       noPlan: '未安排（自动签到未启用）',
       timezone: '时区',
@@ -264,7 +326,7 @@ window.__ModuleLoader__.load({
       recordHistorical: '历史记录',
       coinHeading: '账号米游币快照',
       projects: '签到项目',
-      projectsDesc: '手动与定时签到使用相同的已保存项目。',
+      projectsDesc: '勾选后自动保存，手动和定时签到共用。',
       dabieye: '大别野（米游币）',
       dabieyeDesc: '默认关闭；仅签到，不看帖、点赞或分享。',
       runLoading: '正在加载已保存的签到项目…',
@@ -436,6 +498,8 @@ window.__ModuleLoader__.load({
       communityVerifyRequestFailed: 'Could not confirm the verification action. Check the result before trying again.',
       communityBalanceRisk: "Viewing the coin balance requires manual verification in the Miyoushe App.",
       communityUnknown: "Unknown result. Check in the Miyoushe App before retrying; do not blindly resend.",
+      communityRunActive: 'Run in progress',
+      communityPending: 'Dabieye check-in is unconfirmed. Check the Miyoushe App before retrying.',
       communityBalanceFail: "Coin query failed; community check-in may still have succeeded.",
       communityHistorical: "Historical coin snapshot",
       communityCurrent: "Snapshot queried today",
@@ -461,7 +525,8 @@ window.__ModuleLoader__.load({
       sendDiag: 'Latest SMS send diagnostic', sendDiagEmpty: 'No send attempt recorded yet.',
       diag_start: 'Create login flow', diag_send: 'Send SMS', diag_notSent: 'Send not submitted', diag_confirmed: 'Service confirmed sending',
       diag_challenge: 'Human verification required', diag_rejected: 'Request not accepted', diag_unknown: 'Send outcome unknown', diagPoll: 'Send status query failed',
-      checkinSettings: 'Check-in settings',
+      planTitle: 'Check-in plan',
+      startTime: 'Window {index} start', endTime: 'Window {index} end',
       showTargets: 'View check-in targets',
       showAccount: 'View current account',
       scheduleLogin: 'Sign-in required',
@@ -488,10 +553,9 @@ window.__ModuleLoader__.load({
       lastRefresh: 'Last refresh',
       never: 'never',
       auto: 'Automatic check-in',
-      autoDesc: 'Runs once a day inside a window; the random moment avoids on-the-hour patterns.',
       enabled: 'Enable automatic check-in',
       windows: 'Time windows',
-      windowsDesc: 'One random moment inside each window. If the start is later than the end, the end snaps to the start + 1 minute.',
+      windowsDesc: 'Runs once daily at random. An end time at or before the start adjusts to 1 minute after it.',
       addWindow: 'Add window',
       remove: 'Remove',
       runWhenMissed: 'Catch up when missed',
@@ -511,7 +575,7 @@ window.__ModuleLoader__.load({
       recordHistorical: 'Historical record',
       coinHeading: 'Account coin snapshot',
       projects: 'Check-in targets',
-      projectsDesc: 'Manual and scheduled check-ins use the same saved targets.',
+      projectsDesc: 'Selections auto-save for both manual and scheduled check-ins.',
       dabieye: 'Dabieye (coins)',
       dabieyeDesc: 'Off by default. Check-in only: no reading, liking or sharing posts.',
       runLoading: 'Loading saved check-in targets…',
@@ -761,7 +825,7 @@ window.__ModuleLoader__.load({
       return h('section', { className: 'mys-settings-group', 'aria-labelledby': id && title ? `${id}-title` : undefined, 'aria-describedby': id && desc ? `${id}-desc` : undefined },
         (title || desc) ? h('div', { className: 'mys-card-head' },
           h('div', { className: 'mys-card-head-text' },
-            title ? h('h3', { className: 'mys-card-title', id: id ? `${id}-title` : undefined }, title) : null,
+            title ? h('h2', { className: 'mys-card-title', id: id ? `${id}-title` : undefined }, title) : null,
             desc ? h('div', { className: 'mys-card-desc', id: id ? `${id}-desc` : undefined }, desc) : null)) : null,
         children)
     }
@@ -793,40 +857,69 @@ window.__ModuleLoader__.load({
       return balance?.day === scopeTime(Date.now(), COMMUNITY_ZONE) && !balanceError
     }
 
-    function CommunityResults({ t, community = {} }) {
-      const { lastResult, lastError, uncertainAttempt, balance, balanceError } = community
-      if (community.captcha || community.verificationChecking) return h('tr', null,
-        h('th', { scope: 'row' }, t('communityItem')),
-        h('td', null, h('span', { className: 'mys-status', 'data-outcome': 'captcha', role: 'status' }, t(community.verificationChecking ? 'communityVerifyChecking' : 'communityOutcomeCaptcha'))),
-        h('td', null, '—'))
-      const balanceText = Number.isFinite(balance?.totalPoints)
+    // Small offline identification images. Source and rights: THIRD_PARTY_NOTICES.md.
+    const GAME_ICONS = {
+      genshin: 'data:image/webp;base64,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',
+      starrail: 'data:image/webp;base64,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',
+      zzz: 'data:image/webp;base64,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',
+      honkai3: 'data:image/webp;base64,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',
+      tears: 'data:image/webp;base64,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',
+      bh2: 'data:image/webp;base64,UklGRiQMAABXRUJQVlA4WAoAAAAQAAAARwAARwAAQUxQSGMCAAABkFzbdmJHVyUzN0MGxiCYc8BhM4++Y2A7Df+Z2QkwBNBs9ohL0luruKQXQEQ4DIC2bUCOsNI9JU5ANgopADzqeD+/dHR8rdT18dHS/PuOR7GHZI1CAmh+u/jfpxT6/xffNgOQwp56NLJ+TQGV0saEMEYrRQGv10ceWRKBelX4SUS+MibtYIzyiehn4RUgc1c91Hz7S6S0oYw0WhH9/V4DL1/RA/r3Q0W5GIr9AcDLgRJUTsZVfjFViZIct9G2RTqiLAhNW22QmfXAGSmyRkVnAyjJuMZVuGyGGs8UEm/IaLJKbegNZIY1lnIb1m5iLDUkBnVU25Z6MCU8NF1RsBwEXTbDS/z21GyRIidUtF3jiaTadLhcxQxkwuo2yriCUaYbMl47jF/IzWUOYyWJL9Gau9KXSPLE8xOjXUKbk+fCC3MhzG5TIagIPPoVZrfp1yOIEgyH2XUaRonAhnEPswGBxlsyrmHothF4Rz45p0/vgCJp99BURP3/cO9++7++3ecBv+N9uOew/bBAigMULSxxOSwfkuEAQ4fHXHB8TUx4o7hA8wGfDZ+L8LmhZTaffz7fxw9sfh862Pxe8fn9ZPN7zuj/hc//ncAmh//fTU79AJ/+hE2/xKd/Y9NPcupvI6nHbb/dk9i4zzDo/2OlbR7zCDw0O5+PEkpDDuc1HvPjOCSbeZbRfJ0pBm3P+4Moye4/bNv0H7Zj/kNGWTVl0Q+pQkk+f2bggIM/AwgPtT9s+EU/auAJC/7V64m8/tXEa0Cy8dOs+nvF45z+niVREvEbOz/MLx2d3Gh9c3K0NP+hM5ffCABWUDggmgkAADAnAJ0BKkgASAA+VR6LRCOhoRj8liw4BUS1AF95pgf2SzZf87vtZqu2edN4nHSr8wHm9f7L1bf431AP6r1FvoQdKN+52CS9q/908JfFj619meUU9F9qvzn5i+Q14s/Af+y9QL1V/rfO3+E/yXcZ2K9AL2A+o/6jwXv5b0R7lv/M+UN/mfGS8q9gD8y/772Xf6X/rf47zlfm3+C/6X+P+AT+Wf0z/i/4P20vZZ6Mn69KaEYflkRDa8R8/+37Xkj/2kVACdJwwT911/+dvAXqn2Tc9utMq0lUun2ls8+U5LE4GkFM9089lmjlO38LWxzpMnUbTzODgtsrUIVp6En4m1OdbVPCkAA97d9Pe2vfmwOzq39BzpCf51pPj/LpIWHZmIqRfENtadcQz3MZjF6N0OlTbhZ5y34w9M+lUAgvpaDCs8AA/v9h1+tjzFDT7iWLMJPM3231zIFe54Ul/HCEvcMvrn+LWxR8Bosnm/FDjCWgl80/9T2/KvLbXI8VROUNeMX8kvnZHkiRs+1uLX/nx42679448qvrRTSbN121xx1ZbotD0wMebDefCL+2i9q3a2YJT4OhUfzSQOT2xVuxH0JoYcCaHIVdZSKRNU75DvN4HYR4fTWulpsx9JkrCwHMpJOKiqIXrAmt7y4OFqdoo1oRqnfYSvBaNK4scg5szTGzHYJAQwcEU/84Id0sC60wx/qicEaqide4B24iRM3ZRQEsc26hQr1hSY3sy/Ckv/2epjGod73sRnqZolT04OyxAiBsqSJApKCGvkVAJCyyUr3SKRD5g0xP//lgPtg8Zo/KOzpUVHPyEIxPBwWdK6HRci5u8Jt/Zyfj4JyojAQ08cGmBCp5oqRup8Q4cLfqfbk02YflOABpKdQLeYnwLIS+iSN14rAUvmBPW13RDHfXe7Fyfbn+dEHhpuCrGPcuh8BwaiMUChpGDQ8zWTiE0vtMmOAjn4qvg4kCzaqjvFaQ7GR98RrLLPw3iKH4QTOZLU/dV+uBTtqh9L3cxPsAJqe20T04gI9peNDDc8Trf2UD7/IgRRkAb7EgmPlhtH9pN08nXTuk1oRNtIwLLUGDAPmoa7nELbrGEdaYYeiPQz9PnqpBWo+1WjXcad4gYmOeieOl+MJSJVIi24CxAOsJ11Hz/i+YjIA8A/CLlzczJSZvefugqHBTQjWEfZwMIjYc2DXgYk/X8j/lpB2MpGpBMclxdFZC0CBN3E3/WorUOoh7YQqxdt05/s11QZM8oJuK4i2dm1vi6DOGJq6io9kdxH+Tyqo7h3tK2OQrWpyNWNLQGhNyPYAKtKec7FGMn6sgMcAS4MNVtECmgf2d1xbl2//3Q/ssJ5GhdsmXDvhenKoFrZkZMc06T5Mf2J2+0DjIVNzHxgNKv+hNIDSCsZuZEJsmixDbU8BvXZeXM/rpTYuiZ4oYVKzBkM3cnAdL9m1V0pFKKjLXZN9UYoLHj+5K1Giu35FB8fYrZX53ruTIV+Wn7xifxatHEp3aaDXCVhQR/nB67/GKVRABJnjxLU/ce4GTeHitc6Cnvn5gnaxL8yDnVlFtaBLaNv9TvTR3xe9R1rlSVfaxB7Z6V74AarO0sVcpPLf+5KaAJVFVTdSNoE6x35K6NEgxlc2zNBcu8282iR4PkAjD5eUAofNophuSTsDaqSStdwDYGX6J35dQGw/AutaGhTUFODOmNo6fRGoJ9j1pMQcuAHxvyVj8R5Prb2QsFQrcGWXzWKmg5pU+6ZFw5tvlOq/yAWw/BF39nzgqEs39bPX++5AMP/7KeWGotXUiFm3fWqr/WY23XqhQLg1V6zGlL/S99mdxPeu49eAI1cEtEzD7dLcCJdD4t0bbjSX/Gbs8WrbeW50cJD9EOxN28mrhoQN7J24pzPwI3voRl5PcvVE0dLX7R0PxnpZPQlo8gq/s17crdYTX7XLH2Ju52h/OwRdQ59Ter6U4w98B+orFVUfomvQgdV+jz1hTBsi4wJyRkI/d+3da9TzmjYmbd1kqtO4g3mSzR3swR9Uw92dDoxWyu2LekjjubO5huOZNqxUfgL219liCN+P23Nov7d6EJEya31CFESN5RMqqlBXtMO5td4H0D3Hk9zpCACkzan/38t79FCfEhZfy1ZoF7VzPMZuVSoSmaX3nmUsnxu8U2Szcl94LBOO93Krc2Pg+TmTLYT60U1mJC5yvZKjmrR8ifx8ezmyvvQRYD8sBVwdWfkFjwWvalU2qNXg/oVdRZdFFYtqOwbknVUSuV+Zy/aM5D6qan1gpqpQAx18n4eIlk0K/Nrn3JFyLhjEbFb4vxkHMlBor74VbFddKTzRefyoLjwgms5rW5AUQEZlJ24VuSDgHxO7vYukZKpz6r2IJMiVysWx2N/L9g/KZkapKGtruYgCQ04MZOfKVqrqrmrwo0Lm1ZFI5+Jq6O8J85ZhJ+E8oaqyuXh8n+X86Haq5cT8c3Vdp2BcsjkFaMlJMZqrzYhl3xlEa8AuDrQzx37s48iLLmUR+8Jjqc48kPcrnKf30K2E9cztA748kwJQiRI/GXzOG/czbA6gz1VieuqU27E7RYWDDpPXNyRG5jb+urbT0lYNUjJwIowjeglEq7XBwJld1UoBTr3k0ldaG03oRzJodiCCdbd+MqhYmw7VUVB3B2kpfA6TUgfbvDUPJq8nhwgcclB8fEYW8frR53hjygxuhrWmduwp/O2zRebZxxQ3S14OyaOoLMxQmckQrqb1y7yTeQ0e1XnEbQofU+ms+GRk+clyGoUUjEsmb4s15VxFSPiHB7ceBurbtEDSx6++013X+m2F70gMNqyIfuBR9i7SFkhYEBFQWFS8U11o8SZkeM7WYgaWwQTQIvAW3wT/qCm2mOVWsm5YAfPGDKrY5Q6d+qf3Xd5yeqv72tDMX1VzgWqOc2pSGOHyG2/yF///9TJbkw5I9nRFb3c3pG3X35uOKPKjM8JEevQhxXnimfctPDE66QWSGofNNqEX4fLWcY/X13/duS/fDu+kTBjgj1NwIR6wLLFv3VxQVEPwhWpdjU6yvY2c8dvxxk47SIXQ4RT053mz/yoWT9suX2SdyPmSXx7707SJyeOiyUQwPgjw9Llq/Bhq09vsL04IMaH7qlGNOt6ehOL/T0cjjpB5C6KWEdT+53IwxQNitZ4EyuFqFeBNheuEWev2PDxCRlySUPCNtbZv4tO0fFbj7Xii1LWevvm+988mPZuT5v4iWY24PgHU7+fckp+VB4Ja19vrn5ZqbVrR4FU7HivJkjlVYCHqP/9pxAAAAAAA=',
+      dabieye: 'data:image/webp;base64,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',
+    }
+
+    function GameIcon({ id }) {
+      return Object.hasOwn(GAME_ICONS, id)
+        ? h('img', { className: 'mys-game-icon', src: GAME_ICONS[id], alt: '', width: 36, height: 36 })
+        : null
+    }
+
+    function coinSummary(t, { balance, balanceError }) {
+      return Number.isFinite(balance?.totalPoints)
         ? `${t('communityBalance')}：${balance.totalPoints}${isCurrentCoinSnapshot(balance, balanceError) ? '' : ` · ${t('communityHistorical')}`}`
         : null
+    }
+
+    function CommunityResults({ t, community = {} }) {
+      const { uncertainAttempt } = community
+      const heading = (record) => h('th', { scope: 'row' }, h(GameIcon, { id: 'dabieye' }), t('communityItem'), record
+        ? h('small', { className: 'mys-game-meta' }, recordTime(record, COMMUNITY_ZONE, record.day, t)) : null)
+      if (community.captcha || community.verificationChecking) return h('tr', null,
+        heading(null),
+        h('td', null, h('span', { className: 'mys-status', 'data-outcome': 'captcha', role: 'status' }, t(community.verificationChecking ? 'communityVerifyChecking' : 'communityOutcomeCaptcha'))),
+        h('td', null, '—'))
+      const balanceText = coinSummary(t, community)
+      // The host saves the marker before dispatch. A restart can leave an older result alongside it.
+      const completedAt = community.lastResult?.finishedAt ?? community.lastResult?.results?.[0]?.at ?? community.lastResult?.at
+      const newerAttempt = Number.isFinite(uncertainAttempt?.at) && uncertainAttempt.at > (completedAt ?? 0)
+      // A combined run may still be processing games, not this particular attempt.
+      const runActive = newerAttempt && community.running
+      const lastResult = newerAttempt ? null : community.lastResult
+      const lastError = newerAttempt ? null : community.lastError
       const item = lastResult?.results?.[0]
       const captcha = lastError?.code === 'captcha' || item?.outcome === 'captcha'
       const unknown = Boolean(uncertainAttempt) || lastError?.code === 'unknown' || item?.outcome === 'unknown'
-      const outcome = item?.outcome ?? (captcha ? 'captcha' : unknown ? 'unknown'
+      const outcome = runActive ? 'running' : item?.outcome ?? (captcha ? 'captcha' : unknown ? 'unknown'
         : lastError?.code || (lastResult ? lastResult.ok ? 'success' : 'error' : 'none'))
       const outcomes = {
         success: 'communityOutcomeSuccess', 'cached-success': 'communityOutcomeCached', captcha: 'communityOutcomeCaptcha',
         unknown: 'communityOutcomeUnknown', 'auth-unavailable': 'communityOutcomeAuth', expired: 'communityOutcomeExpired',
-        error: 'communityOutcomeError', skipped: 'communityOutcomeSkipped', none: 'communityNoResult',
+        error: 'communityOutcomeError', skipped: 'communityOutcomeSkipped', none: 'communityNoResult', running: 'communityRunActive',
       }
       const accepted = outcome === 'success' || outcome === 'cached-success'
       const verificationNote = { cancelled: 'communityVerifyCancelled', expired: 'communityVerifyExpired', invalidated: 'communityVerifyInvalidated', failed: 'communityVerifyRejected' }[item?.verificationStatus]
       const diagnostic = lastError && !['captcha', 'unknown'].includes(lastError.code) ? lastError.message : null
       const note = accepted ? t('communityAccepted') : !captcha && !unknown ? diagnostic || item?.message : null
-      const record = (item ? lastResult : null)
+      const record = newerAttempt ? uncertainAttempt : (item ? lastResult : null)
         ?? (outcome === lastError?.code && Number.isFinite(lastError.at) ? lastError : null)
         ?? (outcome === 'unknown' && Number.isFinite(uncertainAttempt?.at) ? uncertainAttempt : null)
         ?? lastResult
       return h('tr', null,
-        h('th', { scope: 'row' }, t('communityItem'), record
-          ? h('small', { className: 'mys-game-meta' }, recordTime(record, COMMUNITY_ZONE, record.day, t)) : null),
+        heading(record),
         h('td', null, h('span', { className: 'mys-status', 'data-outcome': outcome }, t(outcomes[outcome] ?? 'communityOutcomeError'))),
         h('td', null,
           captcha ? h('div', { className: 'mys-status', 'data-outcome': 'captcha', role: 'status' }, t(verificationNote ?? (accepted ? 'communityBalanceRisk' : 'communityRisk'))) : null,
-          unknown ? h('div', { className: 'mys-status', 'data-outcome': 'unknown', role: 'status' }, t('communityUnknown')) : null,
+          unknown ? h('div', { className: 'mys-status', 'data-outcome': 'unknown', role: 'status' }, t(runActive ? 'communityPending' : 'communityUnknown')) : null,
           balanceText ? h('div', null, balanceText) : null,
           note ? h('div', null, note) : (balanceText || captcha || unknown ? null : '—')))
     }
@@ -1582,7 +1675,6 @@ window.__ModuleLoader__.load({
 
       const enabled = config?.enabled === true
       const verifyValid = verifyInfo?.reachable === true && verifyInfo?.sessionValid === true
-      const windowsText = (config?.windows ?? []).map((window) => `${window.start}–${window.end}`).join('、')
       const loginLabel = t(login.state === 'active' ? 'stateActive' : login.state === 'expired' ? 'stateExpired' : 'stateAnonymous')
       const reloginNeeded = login.state === 'expired' || lastError?.code === 'LOGIN_EXPIRED'
       const needsStoken = login.state === 'active' && login.hasStoken === false
@@ -1591,7 +1683,6 @@ window.__ModuleLoader__.load({
       const projectsText = config === null ? '' : [
         fill(t('gamesCount'), { count: Object.values(config.games ?? {}).filter((value) => value === true).length }),
         config?.community?.enabled === true ? t('dabieye') : null,
-        windowsText || null,
       ].filter(Boolean).join(' · ')
       const scheduleText = config === null ? null
         : !enabled ? t('taskStatePaused')
@@ -1599,48 +1690,31 @@ window.__ModuleLoader__.load({
             : reloginNeeded ? t('stateExpired')
               : targets.gameIds.length === 0 && !targets.dabieye ? t('scheduleNoTargets')
                 : targetText === null ? t('scheduleUnplanned') : `${t('nextRun')} ${targetText}（${t(reasonKey)}）`
-      const viewTargets = () => h(Button, { size: 'sm', 'aria-controls': 'mys-settings', onClick: () => revealDisclosure(settingsRef) }, t('showTargets'))
+      const viewTargets = () => h(Button, { size: 'sm', 'aria-controls': 'mys-settings', onClick: () => settingsRef.current?.focus() }, t('showTargets'))
+      const balanceText = coinSummary(t, status?.community ?? {})
 
       return h('div', { className: 'mys-page' },
         h('header', { className: 'mys-page-head' },
-          h('h1', { className: 'mys-page-title' }, t('taskPanelTitle')),
-          h(Button, {
-            variant: 'primary',
-            disabled: runBlocked !== null,
-            'aria-describedby': saveFeedback !== null ? 'mys-save-status' : runBlocked !== null ? 'mys-run-hint' : undefined,
-            onClick: () => runNow(targets),
-          }, runBlocked === 'runBusy' ? t('running') : t('runNow'))),
+          h('h1', { className: 'mys-page-title' }, h(GameIcon, { id: 'dabieye' }), t('taskPanelTitle')),
+          projectsText ? h('span', { className: 'mys-record-meta' }, projectsText) : null),
 
         h('div', { className: 'mys-overview' },
           h('div', { className: 'mys-account' },
-            login.avatar
-              ? h('img', { className: 'mys-avatar', src: login.avatar, alt: '', onError: (event) => { event.currentTarget.hidden = true } })
-              : login.accountName ? h('span', { className: 'mys-avatar', 'aria-hidden': true }, login.accountName.slice(0, 1)) : null,
-            login.accountName ? h('span', { className: 'mys-account-name' }, login.accountName) : null,
+            h('span', { className: 'mys-avatar', 'aria-hidden': true },
+              login.accountName ? Array.from(login.accountName)[0] : h('svg', { viewBox: '0 0 24 24', width: 24, height: 24, fill: 'none', stroke: 'currentColor', strokeWidth: 1.6 },
+                h('circle', { cx: 12, cy: 8, r: 4 }), h('path', { d: 'M4 21a8 7 0 0 1 16 0' })),
+              login.avatar ? h('img', { src: login.avatar, alt: '', key: login.avatar, onError: (event) => { event.currentTarget.hidden = true } }) : null),
+            h('span', { className: 'mys-account-name' }, login.accountName || t('account')),
             status === null ? null : h('span', {
               className: 'mys-tag', 'data-tone': login.state === 'active' ? 'ok' : login.state === 'expired' ? 'error' : '',
             }, loginLabel),
             status !== null && loginAction !== null
               ? h(Button, { size: 'sm', onClick: loginFlow.startLogin, disabled: loginFlow.busy }, t(loginFlow.busy ? 'smsBusy' : loginAction)) : null),
-          h('div', { className: 'mys-schedule-inline' },
-            h('label', { htmlFor: 'mys-auto-switch' }, t('auto')),
-            h(Switch, {
-              id: 'mys-auto-switch', checked: enabled, label: t('enabled'), disabled: !canEdit,
-              onChange: (value) => patchDraft((next) => { next.enabled = value; return next }),
-            }),
-            scheduleText === null ? null : h('span', null, scheduleText))),
+          status !== null && login.state !== 'anonymous' ? h('div', { className: 'mys-coins' },
+            h('svg', { viewBox: '0 0 24 24', width: 18, height: 18, fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, 'aria-hidden': true },
+              h('circle', { cx: 12, cy: 12, r: 9 }), h('path', { d: 'M12 7l4 5-4 5-4-5z' })),
+            balanceText ?? t('communityNoBalance')) : null),
 
-        h('div', { id: 'mys-run-hint', role: 'status', className: 'mys-hint', hidden: runBlocked === null || runBlocked === saveFeedback }, runBlocked === null || runBlocked === saveFeedback ? '' : t(runBlocked)),
-        runBlocked === 'noTargets' ? h('div', { className: 'mys-actions' }, viewTargets()) : null,
-        h('div', { id: 'mys-save-status', role: 'status', 'aria-label': t('saveFeedback'), className: 'mys-banner', 'data-tone': saveFeedback === 'saving' ? undefined : 'warn', hidden: saveFeedback === null },
-          saveFeedback === null ? '' : t(saveFeedback),
-          saveFeedback !== null && saveFeedback !== 'saving' && canEdit
-            ? h('div', { className: 'mys-banner-actions' }, viewTargets(), h(Button, { size: 'sm', onClick: panel.acceptSaved }, t('useSaved'))) : null),
-        runIssue !== null ? h('div', { className: 'mys-banner', 'data-tone': 'warn' },
-          h('div', { role: 'status' }, t(runIssue)),
-          runIssue === 'targetsChanged' || runIssue === 'staleTargets' ? h('div', { className: 'mys-banner-actions' }, viewTargets())
-            : runIssue === 'accountChanged' ? h('div', { className: 'mys-banner-actions' },
-                h(Button, { size: 'sm', 'aria-controls': 'mys-account-details', onClick: () => revealDisclosure(accountRef) }, t('showAccount'))) : null) : null,
         error !== null ? h('div', { className: 'mys-banner', 'data-tone': 'error' }, fill(t('loadFailed'), { message: error })) : null,
         banner,
         notice !== null ? h('div', { className: 'mys-banner', 'data-tone': 'ok' }, notice) : null,
@@ -1649,6 +1723,148 @@ window.__ModuleLoader__.load({
         communityRepair ? h('div', { className: 'mys-row' },
           h('div', { className: 'mys-row-desc mys-row-label' }, t(status.community.capability.reason === 'missing-mid' ? 'communityMissingMid' : 'communityNoToken')),
           loginAction === null ? h(Button, { size: 'sm', onClick: loginFlow.startLogin, disabled: loginFlow.busy }, t('relogin')) : null) : null,
+
+        h('div', { className: 'mys-page-section', id: 'mys-settings', ref: settingsRef, tabIndex: -1 },
+          h(SettingsGroup, { title: t('projects'), desc: t('projectsDesc'), id: 'mys-targets' },
+            h('div', { className: 'mys-choices' },
+              games.map((game) => h('label', { className: 'mys-row', key: game.id },
+                h(GameIcon, { id: game.id }),
+                h('span', { className: 'mys-row-label' },
+                  h('span', { className: 'mys-row-title' }, game.label),
+                  h('span', { className: 'mys-row-desc' },
+                    game.role == null ? t('notQueried')
+                      : typeof game.role === 'object' ? `${game.role.nickname ?? ''} ${game.role.uid ?? ''} ${game.role.regionName ?? ''}`.trim()
+                        : t('noRole'))),
+                h('input', {
+                  type: 'checkbox',
+                  checked: config?.games?.[game.id] === true,
+                  disabled: config === null,
+                  'aria-label': game.label,
+                  onChange: (event) => patchDraft((next) => { next.games[game.id] = event.target.checked; return next }),
+                }))),
+              h('label', { className: 'mys-row', 'data-community': true },
+                h(GameIcon, { id: 'dabieye' }),
+                h('span', { className: 'mys-row-label' },
+                  h('span', { className: 'mys-row-title' }, t('dabieye')),
+                  h('span', { className: 'mys-row-desc' }, t('dabieyeDesc'))),
+                h('input', {
+                  type: 'checkbox',
+                  checked: config?.community?.enabled === true,
+                  disabled: config === null,
+                  'aria-label': t('dabieye'),
+                  onChange: (event) => patchDraft((next) => { next.community.enabled = event.target.checked; return next }),
+                }))))),
+
+        h('section', { className: 'mys-page-section', 'aria-labelledby': 'mys-plan-title' },
+          h('div', { className: 'mys-plan-head' },
+            h('h2', { id: 'mys-plan-title' }, t('planTitle')),
+            h('div', { className: 'mys-schedule-inline' },
+              h('label', { htmlFor: 'mys-auto-switch' }, t('auto')),
+              h(Switch, {
+                id: 'mys-auto-switch', checked: enabled, label: t('enabled'), disabled: !canEdit,
+                onChange: (value) => patchDraft((next) => { next.enabled = value; return next }),
+              }))),
+          h('div', { className: 'mys-plan-grid' },
+            h('div', { className: 'mys-list' },
+              h('div', { className: 'mys-row-title' }, t('windows')),
+              h('div', { className: 'mys-row-desc' }, t('windowsDesc')),
+              (config?.windows ?? []).map((window, index) => h('div', { className: 'mys-window', key: `w${index}` },
+                h('input', {
+                  className: 'mys-time',
+                  type: 'time',
+                  disabled: !canEdit,
+                  value: window.start,
+                  'aria-label': fill(t('startTime'), { index: index + 1 }),
+                  onChange: (event) => patchDraft((next) => {
+                    const value = event.target.value
+                    const startMin = clockToMinutes(value)
+                    const endMin = clockToMinutes(next.windows[index].end)
+                    next.windows[index].start = value
+                    // Keep the window valid while the user is still typing: an end
+                    // at or before the start snaps to a one-minute window.
+                    if (startMin !== null && (endMin === null || endMin <= startMin)) {
+                      next.windows[index].end = minutesToClock(Math.min(1439, startMin + 1))
+                    }
+                    return next
+                  }),
+                }),
+                h('span', { className: 'mys-meta' }, '—'),
+                h('input', {
+                  className: 'mys-time',
+                  type: 'time',
+                  disabled: !canEdit,
+                  value: window.end,
+                  'aria-label': fill(t('endTime'), { index: index + 1 }),
+                  onChange: (event) => patchDraft((next) => {
+                    const value = event.target.value
+                    const startMin = clockToMinutes(next.windows[index].start)
+                    const endMin = clockToMinutes(value)
+                    next.windows[index].end = endMin !== null && startMin !== null && endMin <= startMin
+                      ? minutesToClock(startMin + 1)
+                      : value
+                    return next
+                  }),
+                }),
+                h(Button, {
+                  variant: 'danger',
+                  size: 'sm',
+                  disabled: !canEdit || (config?.windows ?? []).length <= 1,
+                  onClick: () => patchDraft((next) => {
+                    if (next.windows.length > 1) next.windows.splice(index, 1)
+                    return next
+                  }),
+                }, t('remove')))),
+
+              h('div', { className: 'mys-actions' },
+                h(Button, {
+                  size: 'sm',
+                  disabled: !canEdit || (config?.windows ?? []).length >= 4,
+                  onClick: () => patchDraft((next) => {
+                    if (next.windows.length >= 4) return next
+                    const last = next.windows[next.windows.length - 1] ?? { start: '18:00', end: '18:30' }
+                    const lastStart = clockToMinutes(last.start) ?? 1080
+                    const lastEnd = clockToMinutes(last.end) ?? lastStart + 30
+                    const span = Math.min(120, Math.max(1, lastEnd - lastStart))
+                    // Offset the new window so it is immediately usable; duplicate
+                    // times are allowed, this is only a convenience.
+                    let start = lastStart + 60
+                    if (start + span > 1439) start = 1439 - span
+                    next.windows.push({ start: minutesToClock(start), end: minutesToClock(start + span) })
+                    return next
+                  }),
+                }, t('addWindow')))),
+            h('div', { className: 'mys-row' },
+              h('div', { className: 'mys-row-label' },
+                h('div', { className: 'mys-row-title' }, t('runWhenMissed')),
+                h('div', { className: 'mys-row-desc' }, t('runWhenMissedDesc'))),
+              h(Switch, {
+                checked: config?.runWhenMissed === true,
+                label: t('runWhenMissed'),
+                disabled: !canEdit,
+                onChange: (value) => patchDraft((next) => { next.runWhenMissed = value; return next }),
+              }))),
+          h('div', { className: 'mys-plan-footer' },
+            h('div', { className: 'mys-list' },
+              scheduleText === null ? null : h('span', { className: 'mys-record-meta' }, scheduleText),
+              h('div', { id: 'mys-run-hint', role: 'status', className: 'mys-hint', hidden: runBlocked === null || runBlocked === saveFeedback }, runBlocked === null || runBlocked === saveFeedback ? '' : t(runBlocked)),
+              runBlocked === 'noTargets' ? h('div', { className: 'mys-actions' }, viewTargets()) : null),
+            h(Button, {
+              variant: 'primary',
+              disabled: runBlocked !== null,
+              'aria-busy': runBlocked === 'runBusy',
+              'aria-describedby': saveFeedback !== null ? 'mys-save-status' : runBlocked !== null ? 'mys-run-hint' : undefined,
+              onClick: () => runNow(targets),
+            }, runBlocked === 'runBusy' ? t('running') : t('runNow'))),
+
+          h('div', { id: 'mys-save-status', role: 'status', 'aria-label': t('saveFeedback'), className: 'mys-banner', 'data-tone': saveFeedback === 'saving' ? undefined : 'warn', hidden: saveFeedback === null },
+            saveFeedback === null ? '' : t(saveFeedback),
+            saveFeedback !== null && saveFeedback !== 'saving' && canEdit
+              ? h('div', { className: 'mys-banner-actions' }, viewTargets(), h(Button, { size: 'sm', onClick: panel.acceptSaved }, t('useSaved'))) : null),
+          runIssue !== null ? h('div', { className: 'mys-banner', 'data-tone': 'warn' },
+            h('div', { role: 'status' }, t(runIssue)),
+            runIssue === 'targetsChanged' || runIssue === 'staleTargets' ? h('div', { className: 'mys-banner-actions' }, viewTargets())
+              : runIssue === 'accountChanged' ? h('div', { className: 'mys-banner-actions' },
+                  h(Button, { size: 'sm', 'aria-controls': 'mys-account-details', onClick: () => revealDisclosure(accountRef) }, t('showAccount'))) : null) : null),
 
         h('div', { className: 'mys-page-section' },
           status?.community?.captcha ? h(CommunityCaptcha, { key: status.community.captcha.challengeId, t, challenge: status.community.captcha, refresh }) : null,
@@ -1669,7 +1885,7 @@ window.__ModuleLoader__.load({
               gameResults.length === 0
                 ? h('tr', null, h('td', { colSpan: 3, className: 'mys-empty' }, t(lastResult === null ? 'noResult' : 'outcomeSkipped')))
                 : gameResults.map((item, index) => h('tr', { key: `${item.game}-${index}` },
-                    h('th', { scope: 'row' }, item.label ?? item.game,
+                    h('th', { scope: 'row' }, h(GameIcon, { id: item.game }), item.label ?? item.game,
                       item.uid || typeof item.totalDays === 'number' ? h('small', { className: 'mys-game-meta' }, [
                         item.uid ? `UID ${item.uid}` : null,
                         typeof item.totalDays === 'number' ? `${t('colTotal')} ${item.totalDays}/25` : null,
@@ -1679,184 +1895,71 @@ window.__ModuleLoader__.load({
               h(CommunityResults, { t, community: status?.community }))),
           lastResult !== null && status?.community?.lastResult ? h('div', { className: 'mys-record-meta' }, t('recordNote')) : null),
 
-        h('details', { className: 'mys-disclosure', id: 'mys-settings', ref: settingsRef },
-          h('summary', null, t('checkinSettings'), projectsText === '' ? null : h('span', { className: 'mys-meta' }, projectsText)),
-          h('div', { className: 'mys-disclosure-body' },
-            h(SettingsGroup, { title: t('projects'), desc: t('projectsDesc'), id: 'mys-targets' },
-              h('div', { className: 'mys-list' },
-                games.map((game) => h('label', { className: 'mys-row', key: game.id },
-                  h('span', { className: 'mys-row-label' },
-                    h('span', { className: 'mys-row-title' }, game.label),
-                    h('span', { className: 'mys-row-desc' },
-                      game.role == null ? t('notQueried')
-                        : typeof game.role === 'object' ? `${game.role.nickname ?? ''} ${game.role.uid ?? ''} ${game.role.regionName ?? ''}`.trim()
-                          : t('noRole'))),
-                  h('input', {
-                    type: 'checkbox',
-                    checked: config?.games?.[game.id] === true,
-                    disabled: config === null,
-                    'aria-label': game.label,
-                    onChange: (event) => patchDraft((next) => { next.games[game.id] = event.target.checked; return next }),
-                  }))),
-                h('label', { className: 'mys-row' },
-                  h('span', { className: 'mys-row-label' },
-                    h('span', { className: 'mys-row-title' }, t('dabieye')),
-                    h('span', { className: 'mys-row-desc' }, t('dabieyeDesc'))),
-                  h('input', {
-                    type: 'checkbox',
-                    checked: config?.community?.enabled === true,
-                    disabled: config === null,
-                    'aria-label': t('dabieye'),
-                    onChange: (event) => patchDraft((next) => { next.community.enabled = event.target.checked; return next }),
-                  })))),
-            h(SettingsGroup, { title: t('auto'), desc: t('autoDesc') },
-              h('div', { className: 'mys-row' },
-                h('div', { className: 'mys-row-label' },
-                  h('div', { className: 'mys-row-title' }, t('windows')),
-                  h('div', { className: 'mys-row-desc' }, t('windowsDesc')))),
-
-              h('div', { className: 'mys-list' },
-                (config?.windows ?? []).map((window, index) => h('div', { className: 'mys-window', key: `w${index}` },
-                  h('input', {
-                    className: 'mys-time',
-                    type: 'time',
-                     disabled: !canEdit,
-                    value: window.start,
-                    'aria-label': t('windows'),
-                    onChange: (event) => patchDraft((next) => {
-                      const value = event.target.value
-                      const startMin = clockToMinutes(value)
-                      const endMin = clockToMinutes(next.windows[index].end)
-                      next.windows[index].start = value
-                      // Keep the window valid while the user is still typing: an end
-                      // at or before the start snaps to a one-minute window.
-                      if (startMin !== null && (endMin === null || endMin <= startMin)) {
-                        next.windows[index].end = minutesToClock(Math.min(1439, startMin + 1))
-                      }
-                      return next
-                    }),
-                  }),
-                  h('span', { className: 'mys-meta' }, '—'),
-                  h('input', {
-                    className: 'mys-time',
-                    type: 'time',
-                     disabled: !canEdit,
-                    value: window.end,
-                    'aria-label': t('windows'),
-                    onChange: (event) => patchDraft((next) => {
-                      const value = event.target.value
-                      const startMin = clockToMinutes(next.windows[index].start)
-                      const endMin = clockToMinutes(value)
-                      next.windows[index].end = endMin !== null && startMin !== null && endMin <= startMin
-                        ? minutesToClock(startMin + 1)
-                        : value
-                      return next
-                    }),
-                  }),
-                  h(Button, {
-                    variant: 'danger',
-                    size: 'sm',
-                    disabled: !canEdit || (config?.windows ?? []).length <= 1,
-                    onClick: () => patchDraft((next) => {
-                      if (next.windows.length > 1) next.windows.splice(index, 1)
-                      return next
-                    }),
-                  }, t('remove'))))),
-
-              h('div', { className: 'mys-actions' },
-                h(Button, {
-                  size: 'sm',
-                  disabled: !canEdit || (config?.windows ?? []).length >= 4,
-                  onClick: () => patchDraft((next) => {
-                    if (next.windows.length >= 4) return next
-                    const last = next.windows[next.windows.length - 1] ?? { start: '18:00', end: '18:30' }
-                    const lastStart = clockToMinutes(last.start) ?? 1080
-                    const lastEnd = clockToMinutes(last.end) ?? lastStart + 30
-                    const span = Math.min(120, Math.max(1, lastEnd - lastStart))
-                    // Offset the new window so it is immediately usable; duplicate
-                    // times are allowed, this is only a convenience.
-                    let start = lastStart + 60
-                    if (start + span > 1439) start = 1439 - span
-                    next.windows.push({ start: minutesToClock(start), end: minutesToClock(start + span) })
-                    return next
-                  }),
-                }, t('addWindow'))),
-
-              h('div', { className: 'mys-row' },
-                h('div', { className: 'mys-row-label' },
-                  h('div', { className: 'mys-row-title' }, t('runWhenMissed')),
-                  h('div', { className: 'mys-row-desc' }, t('runWhenMissedDesc'))),
-                h(Switch, {
-                  checked: config?.runWhenMissed === true,
-                  label: t('runWhenMissed'),
-                  disabled: !canEdit,
-                  onChange: (value) => patchDraft((next) => { next.runWhenMissed = value; return next }),
-                }))),
-            h('details', { className: 'mys-details' },
-              h('summary', null, t('advanced')),
-              h('div', { className: 'mys-grid' },
-                h('label', { className: 'mys-field' }, t('timezone'),
-                  h('input', {
-                    className: 'mys-input',
-                    disabled: !canEdit,
-                    value: draft?.timezone ?? '',
-                    onChange: (event) => patchDraft((next) => { next.timezone = event.target.value; return next }),
-                  })),
-                h('label', { className: 'mys-field' }, t('appVersion'),
-                  h('input', {
-                    className: 'mys-input',
-                    disabled: !canEdit,
-                    value: draft?.client?.appVersion ?? '',
-                    onChange: (event) => patchDraft((next) => { next.client.appVersion = event.target.value; return next }),
-                  })),
-                h('label', { className: 'mys-field' }, t('salt'),
-                  h('input', {
-                    className: 'mys-input',
-                    disabled: !canEdit,
-                    value: draft?.client?.salt ?? '',
-                    onChange: (event) => patchDraft((next) => { next.client.salt = event.target.value; return next }),
-                  })),
-                h('label', { className: 'mys-field' }, `${t('gap')} · ${t('gapMin')}`,
-                  h('input', {
-                    className: 'mys-input',
-                    disabled: !canEdit,
-                    type: 'number',
-                    min: 1,
-                    max: 60,
-                    value: Math.round((draft?.gapMs?.min ?? 2000) / 1000),
-                    onChange: (event) => patchDraft((next) => { next.gapMs.min = Math.max(1, Number(event.target.value) || 1) * 1000; return next }),
-                  })),
-                h('label', { className: 'mys-field' }, `${t('gap')} · ${t('gapMax')}`,
-                  h('input', {
-                    className: 'mys-input',
-                    disabled: !canEdit,
-                    type: 'number',
-                    min: 1,
-                    max: 120,
-                    value: Math.round((draft?.gapMs?.max ?? 8000) / 1000),
-                    onChange: (event) => patchDraft((next) => { next.gapMs.max = Math.max(1, Number(event.target.value) || 1) * 1000; return next }),
-                  })),
-                h('label', { className: 'mys-field' }, `${t('retry')} · ${t('retryAttempts')}`,
-                  h('input', {
-                    className: 'mys-input',
-                    disabled: !canEdit,
-                    type: 'number',
-                    min: 0,
-                    max: 3,
-                    value: draft?.retry?.attempts ?? 1,
-                    onChange: (event) => patchDraft((next) => { next.retry.attempts = Number(event.target.value) || 0; return next }),
-                  })),
-                h('label', { className: 'mys-field' }, `${t('retry')} · ${t('retryDelay')}`,
-                  h('input', {
-                    className: 'mys-input',
-                    disabled: !canEdit,
-                    type: 'number',
-                    min: 10,
-                    max: 900,
-                    value: Math.round((draft?.retry?.delayMs ?? 60000) / 1000),
-                    onChange: (event) => patchDraft((next) => { next.retry.delayMs = Math.max(10, Number(event.target.value) || 60) * 1000; return next }),
-                  })),
-                h('div', { className: 'mys-hint' }, t('appVersionDesc')))))),
+        h('details', { className: 'mys-disclosure' },
+          h('summary', null, t('advanced')),
+          h('div', { className: 'mys-grid' },
+            h('label', { className: 'mys-field' }, t('timezone'),
+              h('input', {
+                className: 'mys-input',
+                disabled: !canEdit,
+                value: draft?.timezone ?? '',
+                onChange: (event) => patchDraft((next) => { next.timezone = event.target.value; return next }),
+              })),
+            h('label', { className: 'mys-field' }, t('appVersion'),
+              h('input', {
+                className: 'mys-input',
+                disabled: !canEdit,
+                value: draft?.client?.appVersion ?? '',
+                onChange: (event) => patchDraft((next) => { next.client.appVersion = event.target.value; return next }),
+              })),
+            h('label', { className: 'mys-field' }, t('salt'),
+              h('input', {
+                className: 'mys-input',
+                disabled: !canEdit,
+                value: draft?.client?.salt ?? '',
+                onChange: (event) => patchDraft((next) => { next.client.salt = event.target.value; return next }),
+              })),
+            h('label', { className: 'mys-field' }, `${t('gap')} · ${t('gapMin')}`,
+              h('input', {
+                className: 'mys-input',
+                disabled: !canEdit,
+                type: 'number',
+                min: 1,
+                max: 60,
+                value: Math.round((draft?.gapMs?.min ?? 2000) / 1000),
+                onChange: (event) => patchDraft((next) => { next.gapMs.min = Math.max(1, Number(event.target.value) || 1) * 1000; return next }),
+              })),
+            h('label', { className: 'mys-field' }, `${t('gap')} · ${t('gapMax')}`,
+              h('input', {
+                className: 'mys-input',
+                disabled: !canEdit,
+                type: 'number',
+                min: 1,
+                max: 120,
+                value: Math.round((draft?.gapMs?.max ?? 8000) / 1000),
+                onChange: (event) => patchDraft((next) => { next.gapMs.max = Math.max(1, Number(event.target.value) || 1) * 1000; return next }),
+              })),
+            h('label', { className: 'mys-field' }, `${t('retry')} · ${t('retryAttempts')}`,
+              h('input', {
+                className: 'mys-input',
+                disabled: !canEdit,
+                type: 'number',
+                min: 0,
+                max: 3,
+                value: draft?.retry?.attempts ?? 1,
+                onChange: (event) => patchDraft((next) => { next.retry.attempts = Number(event.target.value) || 0; return next }),
+              })),
+            h('label', { className: 'mys-field' }, `${t('retry')} · ${t('retryDelay')}`,
+              h('input', {
+                className: 'mys-input',
+                disabled: !canEdit,
+                type: 'number',
+                min: 10,
+                max: 900,
+                value: Math.round((draft?.retry?.delayMs ?? 60000) / 1000),
+                onChange: (event) => patchDraft((next) => { next.retry.delayMs = Math.max(10, Number(event.target.value) || 60) * 1000; return next }),
+              })),
+            h('div', { className: 'mys-hint' }, t('appVersionDesc')))),
 
         h('details', { className: 'mys-disclosure', id: 'mys-account-details', ref: accountRef },
           h('summary', null, t('accountDetails')),

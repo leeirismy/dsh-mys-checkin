@@ -1,5 +1,13 @@
 # Third-party notices
 
+## Game and community icons
+
+The six game icons and the MiYouShe mark in `client.js` are reduced WebP
+copies of [Nico-2222/dsh-mys-checkin's panel assets](https://github.com/Nico-2222/dsh-mys-checkin/tree/71055aa62548ebd7f791d719bc301f6de376f01c/lib/assets)
+(`ys`, `sr`, `zzz`, `bh3`, `tears`, `bh2`, and the square portion of `miyoushe`).
+These images belong to miHoYo and are used only for identification. They
+are not covered by this plugin's MIT license. No affiliation is implied.
+
 ## SMS protocol references and official CAPTCHA
 
 The SMS implementation independently follows publicly visible mainland app
