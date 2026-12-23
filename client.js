@@ -98,6 +98,19 @@ window.__ModuleLoader__.load({
 .mys-page-head,.mys-overview,.mys-plan-head,.mys-plan-footer{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px}
 .mys-page-title{display:flex;align-items:center;gap:10px;margin:0;font-size:21px;font-weight:650;line-height:30px}
 .mys-page-title img{border-radius:10px}
+.mys-switcher{display:flex;gap:4px;flex-wrap:wrap;padding:3px;border-radius:11px;background:var(--dsw-alias-bg-layer-2)}
+.mys-switcher .mys-btn{border-color:transparent;font-weight:500}
+.mys-switcher [aria-pressed=true]{background:var(--dsw-alias-bg-layer-1);border-color:var(--mys-line);color:var(--mys-brand);box-shadow:0 1px 3px var(--mys-line)}
+.mys-roster-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.mys-roster-tools .mys-input{flex:1 1 135px;min-width:0;height:34px;font-size:13px}
+.mys-roster-tools input.mys-input{flex-grow:2}
+.mys-roster-grid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,235px),1fr));gap:10px}
+.mys-character{display:flex;align-items:center;gap:12px;min-width:0;padding:12px;border:1px solid var(--mys-line);border-radius:12px;background:var(--dsw-alias-bg-base)}
+.mys-character[data-stars='5']{--mys-rarity:var(--dsw-alias-state-warn-primary)}
+.mys-character .mys-avatar{width:56px;height:60px;border-radius:10px;color:var(--dsw-alias-label-primary);background:linear-gradient(145deg,color-mix(in srgb,var(--mys-rarity,var(--mys-brand)) 36%,transparent),var(--dsw-alias-bg-layer-2))}
+.mys-character-info{display:grid;gap:4px;min-width:0;font-size:12px;color:var(--dsw-alias-label-secondary);font-variant-numeric:tabular-nums}
+.mys-character-info strong{font-size:14px;color:var(--dsw-alias-label-primary)}
+.mys-character-info .mys-tag{margin-inline-start:6px}
 .mys-page-section,.mys-overview,.mys-disclosure{
   background:var(--dsw-alias-bg-layer-1);border:1px solid var(--mys-line);border-radius:16px;
   padding:16px 20px;box-shadow:0 3px 12px color-mix(in srgb,var(--dsw-alias-label-primary) 4%,transparent);
@@ -400,6 +413,31 @@ window.__ModuleLoader__.load({
       badgeOpen: '在左侧栏「米游社签到」中处理',
       panel: '米游社签到',
       taskPanelTitle: '米游社签到',
+      checkinTab: '每日签到', rosterTab: '原神角色', rosterSync: '同步角色', rosterBusy: '同步中…',
+      rosterIntro: '手动读取当前账号的原神角色，不会触发签到。', rosterLogin: '请先登录米游社，再同步原神角色。',
+      rosterServer: '原神区服', rosterChoose: '请选择区服', rosterSearch: '搜索角色', rosterFilter: '按元素筛选', rosterAll: '全部元素',
+      rosterCount: '{shown} / {total} 名角色', rosterTime: '上次同步：{at}', rosterNothing: '没有匹配的角色，请调整筛选条件。', rosterEmpty: '米游社没有返回角色。',
+      rosterStars: '{n}★', rosterCons: '{n} 命', rosterFriend: '好感 {n}',
+      rosterPyro: '火', rosterHydro: '水', rosterAnemo: '风', rosterElectro: '雷', rosterDendro: '草', rosterCryo: '冰', rosterGeo: '岩',
+      rosterVerify: '米游社需要安全验证。请在米游社 App 查看原神战绩并完成验证，再手动同步。',
+      rosterBindingVerify: '查询绑定区服时需要安全验证。请在米游社 App 确认账号状态后再同步。',
+      rosterVerifyTitle: '原神角色同步需要人工验证',
+      rosterVerifyHint: '请在两分钟内完成下方官方验证，通过后会自动继续本次同步。',
+      rosterChecking: '正在核验并同步角色…', rosterCancelled: '已取消验证，未继续同步。',
+      rosterTimeout: '等待人工验证已超过两分钟，验证已过期。请重新同步角色。', rosterRejected: '米游社战绩验证未通过，请稍后再试。',
+      rosterProof: '验证控件返回的结果不完整，未提交。请重新同步角色。',
+      rosterExtra: '米游社要求额外验证，请在米游社 App 查看原神战绩。',
+      rosterVerifyHttp: '米游社验证服务响应异常，请稍后再试。',
+      rosterVerifyResponse: '无法识别米游社验证服务的响应格式。',
+      rosterTicket: '米游社未返回可用的战绩验证凭证，已停止同步。',
+      rosterSubmitLate: '提交到插件时验证已过期，请重新同步角色。',
+      rosterMissing: '插件找不到这次验证，请重新同步角色。',
+      rosterReplaced: '新的同步已替换这次验证，请在最新的验证窗口操作。',
+      rosterUsed: '本次验证已提交，未重复发送。请查看同步结果。',
+      rosterUnavailable: '无法获取原神战绩验证，请稍后重试或在米游社 App 中查看战绩。',
+      rosterExpired: '米游社登录已失效，请重新登录后同步。', rosterNoRole: '当前账号未绑定国服原神。',
+      rosterChanged: '账号或区服已变更，请核对后重新同步。', rosterPrivate: '战绩不可见，请在米游社检查原神战绩权限。',
+      rosterWait: '正在签到或同步，请稍后再试。', rosterFailed: '无法读取角色列表，请稍后重试。', rosterNetwork: '网络请求失败，请检查连接后重试。',
       taskName: '每日签到',
       taskFrequency: '运行频率',
       taskRandom: '（窗口内随机）',
@@ -649,6 +687,31 @@ window.__ModuleLoader__.load({
       badgeOpen: 'Resolve it in the sidebar panel “miHoYo check-in”',
       panel: 'miHoYo check-in',
       taskPanelTitle: 'miHoYo check-in',
+      checkinTab: 'Daily check-in', rosterTab: 'Genshin characters', rosterSync: 'Sync characters', rosterBusy: 'Syncing…',
+      rosterIntro: 'Read characters for this account on demand. This does not run check-in.', rosterLogin: 'Sign in to miHoYo to sync your characters.',
+      rosterServer: 'Genshin server', rosterChoose: 'Choose a server', rosterSearch: 'Search characters', rosterFilter: 'Filter by element', rosterAll: 'All elements',
+      rosterCount: '{shown} / {total} characters', rosterTime: 'Last sync: {at}', rosterNothing: 'No matching characters. Try another filter.', rosterEmpty: 'miHoYo returned no characters.',
+      rosterStars: '{n}★', rosterCons: 'C{n}', rosterFriend: 'Friendship {n}',
+      rosterPyro: 'Pyro', rosterHydro: 'Hydro', rosterAnemo: 'Anemo', rosterElectro: 'Electro', rosterDendro: 'Dendro', rosterCryo: 'Cryo', rosterGeo: 'Geo',
+      rosterVerify: 'Verification required. Open your Genshin record in the miHoYo app, complete verification, then sync again.',
+      rosterBindingVerify: 'The server lookup needs verification. Check your account in the miHoYo app and sync again.',
+      rosterVerifyTitle: 'Verify to sync Genshin characters',
+      rosterVerifyHint: 'Complete the official check below within two minutes. This sync will resume automatically.',
+      rosterChecking: 'Verifying and syncing characters…', rosterCancelled: 'Verification canceled. Sync did not resume.',
+      rosterTimeout: 'The two-minute verification window expired. Sync again.', rosterRejected: 'Miyoushe did not accept record verification. Try again later.',
+      rosterProof: 'The verification widget returned incomplete data. Nothing was submitted. Sync again.',
+      rosterExtra: 'Additional verification required. Check your Genshin record in the miHoYo app.',
+      rosterVerifyHttp: 'The verification service returned an HTTP error. Try again later.',
+      rosterVerifyResponse: 'Unrecognized response format from the verification service.',
+      rosterTicket: 'Miyoushe did not return a usable record verification ticket. Sync stopped.',
+      rosterSubmitLate: 'Verification expired before the plugin received your answer. Sync again.',
+      rosterMissing: 'The plugin could not find this verification. Sync again.',
+      rosterReplaced: 'A newer sync replaced this verification. Use the latest verification window.',
+      rosterUsed: 'Already submitted. Check the sync result. No duplicate was sent.',
+      rosterUnavailable: 'Could not load Genshin verification. Retry later or check the record in the miHoYo app.',
+      rosterExpired: 'Your session expired. Sign in again to sync.', rosterNoRole: 'No mainland Genshin profile is bound to this account.',
+      rosterChanged: 'Account or server changed. Check your selection and sync again.', rosterPrivate: 'Record unavailable. Check Genshin record permissions in the miHoYo app.',
+      rosterWait: 'A check-in or sync is in progress. Try again later.', rosterFailed: 'Cannot read the character list. Please try again later.', rosterNetwork: 'Network request failed. Check your connection and retry.',
       taskName: 'Daily check-in',
       taskFrequency: 'Schedule',
       taskRandom: ' (random inside the window)',
@@ -735,7 +798,10 @@ window.__ModuleLoader__.load({
     async function callJson(path, init) {
       const body = await requestJson(path, init)
       if (body !== null && typeof body === 'object' && body.ok === false) {
-        throw Object.assign(new Error(body.error?.message ?? 'request failed'), { code: body.error?.code })
+        const error = Object.assign(new Error(body.error?.message ?? 'request failed'), { code: body.error?.code })
+        const retcode = body.error?.retcode
+        if (path === 'genshin/captcha' && error.code === 'verification-failed' && Number.isSafeInteger(retcode) && Math.abs(retcode) <= 99999) error.retcode = retcode
+        throw error
       }
       return body
     }
@@ -1007,8 +1073,16 @@ window.__ModuleLoader__.load({
         initial: compatible(status) ? status : null,
         async save(config, configRevision) {
           if (!canEdit()) throw new Error('Host unavailable')
+          const originalAccount = status.accountRevision
           const data = await postJson('config/checkin', { config, configRevision })
           if (data?.ok !== true || !compatible(data.status) || data.status.configRevision === configRevision) throw new Error('Invalid check-in configuration response')
+          // A settings response can predate a confirmed login/logout. Keep its
+          // config acknowledgement, never its stale account, roles or results.
+          if (originalAccount !== status?.accountRevision && data.status.accountRevision !== status?.accountRevision) {
+            if (!compatible(status)) throw new Error('Account changed')
+            status = { ...status, config: data.status.config, configRevision: data.status.configRevision }
+            return status
+          }
           // Invalidate any older status read still in flight.
           readVersion++
           status = data.status
@@ -1028,16 +1102,26 @@ window.__ModuleLoader__.load({
           changed()
         },
       })
+      function observeStatus(data) {
+        status = data
+        error = null
+        needsRefresh = false
+        saves.observe(compatible(data) ? data : null)
+        if (!saves.view().pending) draft = compatible(data) ? data.config : null
+      }
+      function accountConfirmed(next) {
+        // Drop the previous roster immediately, even if the next poll fails.
+        readVersion++
+        observeStatus(compatible(next) ? next : null)
+        changed()
+        void refresh()
+      }
       async function refresh() {
         const version = ++readVersion
         try {
           const data = await callJson('status')
           if (version !== readVersion) return
-          status = data
-          error = null
-          needsRefresh = false
-          saves.observe(compatible(data) ? data : null)
-          if (!saves.view().pending) draft = compatible(data) ? data.config : null
+          observeStatus(data)
         } catch (failure) {
           if (version !== readVersion) return
           error = String(failure?.message ?? failure)
@@ -1106,7 +1190,7 @@ window.__ModuleLoader__.load({
         }
       }
       return {
-        patchDraft, refresh, runNow,
+        patchDraft, refresh, runNow, accountConfirmed,
         acceptSaved: () => { if (canEdit()) saves.acceptSaved() },
         cancelDebounce: () => clearTimeout(timer),
         view: () => {
@@ -1407,15 +1491,15 @@ window.__ModuleLoader__.load({
           h(Button, { size: 'sm', disabled: phase === 'submitting', onClick: () => submit('cancel') }, t('communityVerifyCancel'))))
     }
 
-    function useMysLogin({ t, refresh, onNotice }) {
+    function useMysLogin({ t, accountConfirmed, onNotice }) {
       const [session, setSession] = useState(null)
       const [sendDiagnostic, onDiagnostic] = useState(readSendDiagnostic)
-      const refs = useRef({ refresh, onNotice, t }); refs.current = { refresh, onNotice, t }
+      const refs = useRef({ accountConfirmed, onNotice, t }); refs.current = { accountConfirmed, onNotice, t }
       const controller = useRef(null)
       if (!controller.current) controller.current = createSmsController({
         request: (path, body) => requestJson(path, body === undefined ? undefined : { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }),
         changed: setSession, onDiagnostic,
-        confirmed: (data) => { refs.current.onNotice?.(refs.current.t(data.warning ? 'smsSuccessWarning' : 'smsSuccess')); void refs.current.refresh?.() },
+        confirmed: (data) => { refs.current.onNotice?.(refs.current.t(data.warning ? 'smsSuccessWarning' : 'smsSuccess')); refs.current.accountConfirmed(data.status) },
       })
       useEffect(() => () => controller.current.dispose(), [])
       useEffect(() => {
@@ -1565,17 +1649,167 @@ window.__ModuleLoader__.load({
       details.firstElementChild?.focus()
     }
 
+    const rosterErrors = {
+      verification: 'rosterVerify', login: 'rosterExpired', 'no-role': 'rosterNoRole',
+      'binding-verification': 'rosterBindingVerify', 'widget-unavailable': 'rosterUnavailable',
+      'verification-failed': 'rosterRejected', 'invalid-proof': 'rosterProof', 'verification-extra': 'rosterExtra',
+      'verification-http': 'rosterVerifyHttp', 'verification-response': 'rosterVerifyResponse', 'verification-ticket': 'rosterTicket',
+      'challenge-expired': 'rosterSubmitLate', 'challenge-stale': 'rosterMissing',
+      'challenge-used': 'rosterUsed', 'challenge-replaced': 'rosterReplaced', 'challenge-cancelled': 'rosterCancelled',
+      'account-changed': 'rosterChanged', unbound: 'rosterChanged', private: 'rosterPrivate',
+      network: 'rosterNetwork', busy: 'rosterWait',
+    }
+
+    function GenshinRoster({ t, visible, accountRevision, refresh, running, startLogin }) {
+      const [profiles, setProfiles] = useState([])
+      const [uid, setUid] = useState('')
+      const [snapshot, setSnapshot] = useState(null)
+      const [busy, setBusy] = useState(false)
+      const [issue, showIssue] = useState(null)
+      function setIssue(key, retcode) { showIssue(key ? { key, retcode } : null) }
+      const [search, setSearch] = useState('')
+      const [element, setElement] = useState('')
+      const [challenge, setChallenge] = useState(null)
+      const [widgetFailed, setWidgetFailed] = useState(false)
+      const activeId = useRef(null)
+      const submitting = useRef(false)
+      function expire(id) {
+        if (activeId.current !== id) return
+        activeId.current = null
+        setChallenge(null)
+        setIssue('rosterTimeout')
+      }
+      useEffect(() => {
+        if (!challenge) return undefined
+        let timer
+        function checkDeadline() {
+          if (activeId.current !== challenge.challengeId) return
+          const remaining = challenge.expiresAt - Date.now()
+          if (remaining <= 0) expire(challenge.challengeId)
+          else timer = setTimeout(checkDeadline, remaining)
+        }
+        checkDeadline()
+        return () => clearTimeout(timer)
+      }, [challenge])
+      if (!visible) return null
+
+      function choose(next) {
+        setUid(next)
+        setSnapshot(null)
+        setIssue(null)
+        setSearch('')
+        setElement('')
+      }
+
+      async function sync() {
+        const selected = profiles.find(p => p.uid === uid)
+        if (submitting.current || activeId.current || busy || challenge || running || (profiles.length && !selected)) return
+        return submit('genshin/characters', selected ? { uid: selected.uid, region: selected.region } : {})
+      }
+
+      function answer(id, action, result) {
+        if (!challenge || id !== challenge.challengeId || activeId.current !== id) return
+        if (Date.now() >= challenge.expiresAt) return expire(id)
+        activeId.current = null
+        setChallenge(null)
+        return submit('genshin/captcha', { challengeId: id, action, ...(action === 'solve' && { result }) })
+      }
+
+      async function submit(path, body) {
+        submitting.current = true
+        setBusy(body.action ?? 'sync')
+        setIssue(null)
+        try {
+          const result = await postJson(path, { accountRevision, ...body })
+          if (body.action === 'cancel') {
+            if (result?.cancelled !== true) throw new Error()
+            setIssue('rosterCancelled')
+            return
+          }
+          if (result?.ok !== true || !Array.isArray(result.profiles)) throw new Error()
+          if (result.accountRevision !== accountRevision) throw Object.assign(new Error(), { code: 'account-changed' })
+          setProfiles(result.profiles)
+          if (result.profile === null) { choose(''); return }
+          setUid(result.profile.uid)
+          if (result.challenge) {
+            const next = result.challenge
+            if (body.action || !validRevision(next.challengeId) || next.version !== 'gt3' || !Number.isFinite(next.expiresAt)) throw new Error()
+            if (next.expiresAt <= Date.now()) { setIssue('rosterTimeout'); return }
+            activeId.current = next.challengeId
+            setWidgetFailed(false)
+            setChallenge(next)
+            return
+          }
+          if (!Array.isArray(result.characters)) throw new Error()
+          setSnapshot(result)
+        } catch (error) {
+          if (['account-changed', 'unbound', 'no-role', 'login'].includes(error?.code)) {
+            choose('')
+            setProfiles([])
+            void refresh()
+          }
+          setIssue(rosterErrors[error?.code] ?? 'rosterFailed', error?.retcode)
+        } finally { submitting.current = false; setBusy(false) }
+      }
+
+      const characters = snapshot?.characters ?? []
+      const query = search.trim().toLowerCase()
+      const shown = characters.filter(c => (!element || c.element === element) && c.name.toLowerCase().includes(query))
+      const label = p => [p.nickname, p.regionName || p.region, `UID ${p.uid}`].filter(Boolean).join(' · ')
+      const stat = (key, n) => n == null ? null : fill(t(key), { n })
+      const locked = Boolean(busy || challenge)
+      return h('section', { className: 'mys-page-section', 'aria-label': t('rosterTab'), 'aria-busy': Boolean(busy) },
+        h('div', { className: 'mys-plan-head' }, h('h2', null, t('rosterTab')),
+          h(Button, { variant: 'primary', onClick: sync, disabled: locked || running || (profiles.length > 1 && !uid) }, t(busy === 'sync' ? 'rosterBusy' : 'rosterSync'))),
+        profiles.length > 1 ? h('div', { className: 'mys-roster-tools' },
+          h('select', { className: 'mys-input', 'aria-label': t('rosterServer'), disabled: locked, value: uid, onChange: e => choose(e.target.value) },
+            h('option', { value: '', disabled: true }, t('rosterChoose')),
+            profiles.map(p => h('option', { key: p.uid, value: p.uid }, label(p)))))
+          : h('div', { className: 'mys-card-desc' }, profiles.length ? label(profiles[0]) : t('rosterIntro')),
+        running && !locked ? h('div', { role: 'status', className: 'mys-card-desc' }, t('rosterWait')) : null,
+        busy === 'solve' ? h('div', { role: 'status', className: 'mys-card-desc' }, t('rosterChecking')) : null,
+        challenge ? h('section', { className: 'mys-banner', 'data-tone': 'warn', 'aria-labelledby': 'mys-roster-verify' },
+          h('strong', { id: 'mys-roster-verify' }, t('rosterVerifyTitle')),
+          h('div', { role: 'status' }, t(widgetFailed ? 'communityVerifyWidgetFailed' : 'rosterVerifyHint')),
+          widgetFailed ? null : h(CaptchaFrame, { key: challenge.challengeId, t, challenge,
+            onResult: (id, result) => answer(id, 'solve', result),
+            onError: () => Date.now() >= challenge.expiresAt ? expire(challenge.challengeId) : setWidgetFailed(true) }),
+          h('div', { className: 'mys-banner-actions' },
+            widgetFailed ? h(Button, { size: 'sm', onClick: () => setWidgetFailed(false) }, t('communityVerifyReload')) : null,
+            h(Button, { size: 'sm', onClick: () => answer(challenge.challengeId, 'cancel') }, t('communityVerifyCancel')))) : null,
+        issue ? h('div', { role: 'status', className: 'mys-banner', 'data-tone': 'warn' },
+          h('span', null, t(issue.key), issue.retcode != null ? ` (retcode: ${issue.retcode})` : null),
+          issue.key === 'rosterExpired' ? h(Button, { size: 'sm', onClick: startLogin }, t('relogin')) : null) : null,
+        !snapshot ? null : h(React.Fragment, null,
+          h('div', { className: 'mys-plan-head mys-card-desc', role: 'status' },
+            fill(t('rosterCount'), { shown: shown.length, total: characters.length }), fill(t('rosterTime'), { at: formatTime(snapshot.syncedAt) })),
+          h('div', { className: 'mys-roster-tools' },
+            h('input', { className: 'mys-input', type: 'search', 'aria-label': t('rosterSearch'), placeholder: t('rosterSearch'), value: search, onChange: e => setSearch(e.target.value) }),
+            h('select', { className: 'mys-input', 'aria-label': t('rosterFilter'), value: element, onChange: e => setElement(e.target.value) },
+              h('option', { value: '' }, t('rosterAll')),
+              ['Pyro', 'Hydro', 'Anemo', 'Electro', 'Dendro', 'Cryo', 'Geo'].map(key => h('option', { key, value: key }, t(`roster${key}`))))),
+          shown.length === 0 ? h('p', { className: 'mys-empty' }, t(characters.length ? 'rosterNothing' : 'rosterEmpty')) :
+            h('ul', { className: 'mys-roster-grid' }, shown.map(c => h('li', { key: c.id, className: 'mys-character', 'data-stars': c.rarity },
+              h('span', { className: 'mys-avatar', 'aria-hidden': true }, Array.from(c.name)[0],
+                c.icon ? h('img', { key: c.icon, src: c.icon, alt: '', loading: 'lazy', referrerPolicy: 'no-referrer', onError: e => { e.currentTarget.hidden = true } }) : null),
+              h('div', { className: 'mys-character-info' },
+                h('strong', null, c.name, c.element ? h('span', { className: 'mys-tag' }, t(`roster${c.element}`)) : null),
+                h('span', null, [c.level != null ? `Lv. ${c.level}` : null, stat('rosterStars', c.rarity)].filter(Boolean).join(' · ')),
+                h('span', null, [stat('rosterCons', c.constellation), stat('rosterFriend', c.friendship)].filter(Boolean).join(' · '))))))))
+    }
+
     function Section({ t, __status }) {
       const [notice, setNotice] = useState(null)
       const [busy, setBusy] = useState({ verify: false, refresh: false })
       const [verifyInfo, setVerifyInfo] = useState(null)
       const [deleteArmed, setDeleteArmed] = useState(false)
+      const [showRoster, setShowRoster] = useState(false)
       const settingsRef = useRef(null)
       const accountRef = useRef(null)
       const panel = useCheckinPanel(__status)
       const { status, error, draft, runIssue, targets, runBlocked, canEdit, saveFeedback } = panel.view()
-      const { refresh, patchDraft, runNow } = panel
-      const loginFlow = useMysLogin({ t, refresh, onNotice: setNotice })
+      const { refresh, patchDraft, runNow, accountConfirmed } = panel
+      const loginFlow = useMysLogin({ t, accountConfirmed, onNotice: setNotice })
 
       useEffect(() => {
         if (notice === null) return undefined
@@ -1592,14 +1826,14 @@ window.__ModuleLoader__.load({
 
       const logout = useCallback(async () => {
         try {
-          await callJson('logout', { method: 'POST', body: '{}' })
+          const data = await callJson('logout', { method: 'POST', body: '{}' })
           setVerifyInfo(null)
           setNotice(t('loginDeleted'))
-          void refresh()
+          accountConfirmed(data?.status)
         } catch (failure) {
           setNotice(fill(t('saveFailed'), { message: String(failure?.message ?? failure) }))
         }
-      }, [refresh, t])
+      }, [accountConfirmed, t])
 
       const deleteLogin = useCallback(() => {
         if (!deleteArmed) {
@@ -1696,7 +1930,10 @@ window.__ModuleLoader__.load({
       return h('div', { className: 'mys-page' },
         h('header', { className: 'mys-page-head' },
           h('h1', { className: 'mys-page-title' }, h(GameIcon, { id: 'dabieye' }), t('taskPanelTitle')),
-          projectsText ? h('span', { className: 'mys-record-meta' }, projectsText) : null),
+          h('div', { className: 'mys-switcher' },
+            h(Button, { size: 'sm', 'aria-pressed': !showRoster, onClick: () => setShowRoster(false) }, t('checkinTab')),
+            h(Button, { size: 'sm', 'aria-pressed': showRoster, onClick: () => setShowRoster(true) }, t('rosterTab'))),
+          !showRoster && projectsText ? h('span', { className: 'mys-record-meta' }, projectsText) : null),
 
         h('div', { className: 'mys-overview' },
           h('div', { className: 'mys-account' },
@@ -1716,9 +1953,15 @@ window.__ModuleLoader__.load({
             balanceText ?? t('communityNoBalance')) : null),
 
         error !== null ? h('div', { className: 'mys-banner', 'data-tone': 'error' }, fill(t('loadFailed'), { message: error })) : null,
-        banner,
+        !showRoster && banner,
         notice !== null ? h('div', { className: 'mys-banner', 'data-tone': 'ok' }, notice) : null,
 
+        showRoster && saveFeedback && saveFeedback !== 'saving' ? h('div', { className: 'mys-banner', role: 'status', 'data-tone': 'warn' },
+          t(saveFeedback), h(Button, { size: 'sm', onClick: () => setShowRoster(false) }, t('checkinTab'))) : null,
+        login.state === 'active' && validRevision(status.accountRevision)
+          ? h(GenshinRoster, { key: status.accountRevision, accountRevision: status.accountRevision, visible: showRoster, running: status.running, t, refresh, startLogin: loginFlow.startLogin })
+          : showRoster && status ? h('div', { className: 'mys-page-section' }, t('rosterLogin')) : null,
+        showRoster ? null : h(React.Fragment, null,
         needsStoken ? h('div', { className: 'mys-banner', 'data-tone': 'warn' }, `${t('noStoken')}${t('noStokenHint')}`) : null,
         communityRepair ? h('div', { className: 'mys-row' },
           h('div', { className: 'mys-row-desc mys-row-label' }, t(status.community.capability.reason === 'missing-mid' ? 'communityMissingMid' : 'communityNoToken')),
@@ -2000,7 +2243,7 @@ window.__ModuleLoader__.load({
                   h('span', { className: 'mys-log-time' }, shortTime(entry.at)),
                   h('span', { className: 'mys-log-text' }, entry.message))))),
             h(SettingsGroup, { title: t('riskTitle') },
-              h('div', { className: 'mys-hint' }, t('riskList'))))),
+              h('div', { className: 'mys-hint' }, t('riskList')))))),
 
         loginFlow.session === null ? null : h(SmsDialog, { t, session: loginFlow.session, controller: loginFlow.controller }))
     }

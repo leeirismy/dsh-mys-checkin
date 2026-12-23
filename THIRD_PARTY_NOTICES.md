@@ -28,6 +28,20 @@ Their own provider terms and availability apply. No CAPTCHA-solving service,
 bypass, third-party SDK account agent, or QR renderer is included.
 
 
+## Genshin roster
+
+`lib/genshin.js` adapts the record endpoint version pair, manual record
+verification protocol and response field mapping from [EagleClark/dsh-genshin-account](https://github.com/EagleClark/dsh-genshin-account/blob/2c3522966be3a6919e4e0e4685ca4b4d0b4b4da8/lib/sources/miyoushe.js).
+The manual GT3 submission follows [Geetest's getValidate documentation](https://docs.geetest.com/sensebot/apirefer/api/web#getValidate),
+cross-checked against the [Snap.Hutao.Remastered record client](https://github.com/SnapHutaoRemasteringProject/Snap.Hutao.Remastered/blob/4492c1e4ef71a4345fb964d612605af73c1f4c93/src/Snap.Hutao.Remastered/Snap.Hutao.Remastered/Web/Hoyolab/Takumi/GameRecord/CardClient.cs#L46-L55)
+and [its response model](https://github.com/SnapHutaoRemasteringProject/Snap.Hutao.Remastered/blob/4492c1e4ef71a4345fb964d612605af73c1f4c93/src/Snap.Hutao.Remastered/Snap.Hutao.Remastered/Service/Geetest/GeetestWebResponse.cs#L16-L23).
+No game data or character portraits are bundled. The portraits fetched at
+runtime belong to miHoYo and are not covered by this license.
+
+Copyright (c) 2026 dsh-genshin-account contributors
+
+The MIT license text below applies to this adaptation as well.
+
 ## MihoyoBBSTools
 
 Community endpoint headers, constants, and account balance field mapping in

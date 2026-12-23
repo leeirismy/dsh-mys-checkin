@@ -16,10 +16,17 @@ function harness({ respond = () => { throw new Error('Unexpected offline request
   const slots = new Map(), requests = [], timers = new Map(), imports = []
   let timerId = 0, hookIndex = 0, renderingBadge = false, badgeEffect
   const badgeState = []
+  const viewStates = new Map()
+  let state = null, viewKey, rosterEffect
   const React = {
     createElement: (type, props, ...children) => ({ type, props: { ...props, children } }),
     useState(init) {
       const index = hookIndex++
+      if (state) {
+        const saved = state
+        if (!(index in saved)) saved[index] = typeof init === 'function' ? init() : init
+        return [saved[index], value => { saved[index] = typeof value === 'function' ? value(saved[index]) : value }]
+      }
       if (renderingBadge) {
         if (!(index in badgeState)) badgeState[index] = typeof init === 'function' ? init() : init
         return [badgeState[index], (value) => { badgeState[index] = value }]
@@ -29,7 +36,11 @@ function harness({ respond = () => { throw new Error('Unexpected offline request
       // Share only the controller across two explicit element descriptions.
       return [keepPanel && value?.runNow && value?.refresh ? (panel ??= value) : value, () => {}]
     },
-    useEffect: (fn) => { if (renderingBadge) badgeEffect ??= fn }, useRef: (current) => ({ current }),
+    useEffect: (fn) => {
+      if (renderingBadge) badgeEffect ??= fn
+      if (viewKey === rev1) rosterEffect = fn
+    },
+    useRef: (current) => state ? (state[hookIndex++] ??= { current }) : { current },
     useCallback: (fn) => fn, useMemo: (fn) => fn(),
   }
   vm.runInNewContext(source, {
@@ -57,6 +68,21 @@ function harness({ respond = () => { throw new Error('Unexpected offline request
   const t = (key) => dictionaries[locale][key] ?? key
   return {
     tree: (status) => { hookIndex = 0; return slots.get('main')({ t, __status: status }) }, t, requests, imports, ...plugin.units,
+    render(key, fn) {
+      hookIndex = 0
+      viewKey = key
+      if (!viewStates.has(key)) viewStates.set(key, [])
+      state = viewStates.get(key)
+      try { return fn() } finally { state = null; viewKey = undefined }
+    },
+    expireRoster(advance = () => {}) {
+      const dispose = rosterEffect()
+      const timer = [...timers.values()].find(item => item.delay > 100000 && item.delay <= 120000)
+      assert.ok(timer)
+      advance()
+      timer.fn()
+      dispose()
+    },
     refreshPanel: () => panel.refresh(),
     badge() {
       const entry = slots.get('shell.overlay')({})
@@ -113,6 +139,270 @@ function communityCheckbox(tree, h) {
 }
 const writes = (h) => h.requests.filter((item) => item.method === 'POST')
 function deferred() { return Promise.withResolvers() }
+
+async function rosterWidget(reply, ttl = 120000) {
+  const profile = { uid: '100000001', regionName: '天空岛', region: 'cn_gf01' }
+  const challenge = { challengeId: rev3, version: 'gt3', expiresAt: Date.now() + ttl, config: { captchaId: 'site', challenge: 'widget-id' } }
+  const status = fixture()
+  const base = { ok: true, accountRevision: rev1, profile, profiles: [profile] }
+  const h = harness({ respond: ({ path }) => path.endsWith('/characters') ? { ...base, challenge } : reply })
+  const main = () => h.render('section', () => h.tree(status))
+  const button = (view, key) => nodes(view).find(n => n.type?.name === 'Button' && text(n) === h.t(key))
+  button(main(), 'rosterTab').props.onClick()
+  const render = () => {
+    const entry = nodes(main()).find(n => n.type?.name === 'GenshinRoster')
+    return h.render(entry.props.key, () => entry.type(entry.props))
+  }
+  await button(render(), 'rosterSync').props.onClick()
+  const widget = () => nodes(render()).find(n => n.type?.name === 'CaptchaFrame')
+  return { h, render, base, widget, status, control: key => button(render(), key) }
+}
+
+test('Genshin: render official widget, wait for manual action, then apply returned roster once', async () => {
+  const response = deferred()
+  const { h, render, base, widget, control, status } = await rosterWidget(response.promise)
+  const frame = widget()
+  assert.ok(frame, 'inline captcha frame')
+  assert.match(text(render()), /天空岛.*人工验证.*自动继续/)
+  assert.equal(control('rosterSync').props.disabled, true)
+  status.running = true
+  assert.ok(!text(render()).includes(h.t('rosterWait')), 'do not ask users to wait while the challenge clock runs')
+  assert.equal(h.requests.length, 1)
+  const result = { geetest_challenge: 'widget-id', geetest_validate: 'manual', geetest_seccode: 'proof' }
+  await frame.props.onResult(rev2, result)
+  assert.equal(h.requests.length, 1)
+  const solved = frame.props.onResult(rev3, result)
+  await frame.props.onResult(rev3, result)
+  assert.equal(widget(), undefined)
+  assert.match(text(render()), /正在核验/)
+  assert.deepEqual(h.requests[1], { path: '/api/mys/genshin/captcha', method: 'POST', body: { accountRevision: rev1, challengeId: rev3, action: 'solve', result } })
+  response.resolve({ ...base, characters: [{ id: '1', name: '琴' }], syncedAt: 123 })
+  await solved
+  assert.match(text(render()), /上次同步.*琴/)
+  assert.doesNotMatch(text(render()), /proof|manual|widget-id/)
+  assert.equal(h.requests.length, 2)
+})
+
+test('Genshin: cancel discards late callbacks; widget load errors allow local reload', async () => {
+  const { h, control, widget, render } = await rosterWidget({ ok: true, cancelled: true })
+  const initial = widget()
+  assert.ok(initial)
+  initial.props.onError()
+  assert.equal(widget(), undefined)
+  control('communityVerifyReload').props.onClick()
+  const frame = widget()
+  assert.ok(frame)
+  await control('communityVerifyCancel').props.onClick()
+  await frame.props.onResult(rev3, {})
+  assert.equal(widget(), undefined)
+  assert.match(text(render()), /已取消/)
+  assert.equal(control('rosterSync').props.disabled, false)
+  assert.deepEqual(h.requests.map(r => r.body.action), [undefined, 'cancel'])
+})
+
+test('Genshin: the same sync handler cannot replace a live verification before React renders', async () => {
+  const status = fixture()
+  const h = harness({ respond: () => ({ ok: true, accountRevision: rev1, profiles: [{ uid: '100000001' }], profile: { uid: '100000001' },
+    challenge: { challengeId: rev3, version: 'gt3', expiresAt: Date.now() + 120000 } }) })
+  const main = () => h.render('section', () => h.tree(status))
+  const button = (view, key) => nodes(view).find(n => n.type?.name === 'Button' && text(n) === h.t(key))
+  button(main(), 'rosterTab').props.onClick()
+  const entry = nodes(main()).find(n => n.type?.name === 'GenshinRoster')
+  const sync = button(h.render(entry.props.key, () => entry.type(entry.props)), 'rosterSync').props.onClick
+  await Promise.all([sync(), sync()])
+  await sync()
+  assert.equal(h.requests.length, 1)
+})
+
+test('Genshin: distinguish used, replaced, missing and timed-out challenges without echoing errors', async () => {
+  for (const [code, hint] of [['challenge-used', /已提交/], ['challenge-replaced', /新的同步/], ['challenge-stale', /找不到/], ['challenge-expired', /提交.*过期/]]) {
+    const { render, widget, h } = await rosterWidget({ ok: false, error: { code, message: 'sensitive' } })
+    await widget().props.onResult(rev3, {})
+    assert.match(text(render()), hint)
+    assert.doesNotMatch(text(render()), /sensitive/)
+    assert.equal(h.requests.length, 2)
+  }
+})
+
+test('Genshin: early timer wake-up does not close a live widget', async () => {
+  const { h, widget } = await rosterWidget(null)
+  assert.ok(widget())
+  h.expireRoster()
+  assert.ok(widget())
+})
+
+test('Genshin: expiry while waiting closes the widget and drops a late callback', async t => {
+  const { h, render, widget, control } = await rosterWidget(null)
+  const frame = widget()
+  const now = Date.now()
+  let clock = now
+  t.mock.method(Date, 'now', () => clock)
+  h.expireRoster(() => { clock = now + 120001 })
+  await frame.props.onResult(rev3, {})
+  assert.equal(widget(), undefined)
+  assert.match(text(render()), /已过期/)
+  assert.equal(control('rosterSync').props.disabled, false)
+  assert.equal(h.requests.length, 1)
+})
+
+test('Genshin: expired verification and rejected answers stop without another sync', async () => {
+  const late = await rosterWidget(null, -1000)
+  assert.match(text(late.render()), /已过期/)
+  assert.equal(late.widget(), undefined)
+  assert.equal(late.h.requests.length, 1)
+  const failed = await rosterWidget({ ok: false, error: { code: 'verification-failed', message: 'secret' } })
+  await failed.widget().props.onResult(rev3, {})
+  assert.match(text(failed.render()), /验证未通过/)
+  assert.doesNotMatch(text(failed.render()), /secret/)
+  assert.equal(failed.widget(), undefined)
+  assert.equal(failed.h.requests.length, 2)
+})
+
+test('Genshin: distinguish verification outcomes, displaying only a safe service code', async () => {
+  for (const [code, hint, retcode] of [
+    ['verification-failed', /米游社.*10306/, 10306], ['invalid-proof', /控件.*不完整/],
+    ['verification-extra', /额外验证/], ['verification-ticket', /凭证/],
+    ['verification-http', /服务.*异常/], ['verification-response', /响应格式/],
+    ['verification-failed', /验证未通过/, 'secret'],
+  ]) {
+    const { render, widget, h } = await rosterWidget({ ok: false, error: { code, retcode, message: 'secret' } })
+    await widget().props.onResult(rev3, {})
+    assert.match(text(render()), hint)
+    assert.doesNotMatch(text(render()), /secret|widget-id/)
+    assert.equal(h.requests.length, 2)
+  }
+})
+
+test('Genshin: manual sync, local filters, same-profile stale data and account isolation', async () => {
+  const profile = { uid: '100000001', region: 'cn_gf01', regionName: '天空岛', nickname: '旅人' }
+  const second = { uid: '500000002', region: 'cn_qd01', regionName: '世界树', nickname: '旅行者' }
+  const profiles = [profile, second]
+  const characters = [
+    { id: '1', name: '琴', level: 80, constellation: 0, friendship: 5, rarity: 5, element: 'Anemo' },
+    { id: '2', name: '可莉', level: 90, constellation: 1, friendship: 8, rarity: 5, element: 'Pyro' },
+  ]
+  const status = fixture()
+  const replies = [
+    { ok: true, accountRevision: rev1, profiles, profile: null },
+    { ok: true, accountRevision: rev1, profiles, profile: second, syncedAt: 123, characters },
+    { ok: false, error: { code: 'verification', message: 'do not echo' } },
+    { ok: false, error: { code: 'private' } },
+  ]
+  const h = harness({ respond: ({ method }) => method === 'GET' ? status : replies.shift() })
+  const main = () => h.render('section', () => h.tree(status))
+  const button = (view, label) => nodes(view).find(n => text(n) === label && n.type?.name === 'Button')
+  const open = button(main(), '原神角色')
+  assert.ok(open, 'roster tab')
+  open.props.onClick()
+  const roster = () => {
+    const entry = nodes(main()).find(n => n.type?.name === 'GenshinRoster')
+    return h.render(entry.props.key, () => entry.type(entry.props))
+  }
+  const change = (label, value) => nodes(roster()).find(n => n.props['aria-label'] === label).props.onChange({ target: { value } })
+  const sync = () => button(roster(), '同步角色').props.onClick()
+  assert.ok(!nodes(main()).some(n => n.props.id === 'mys-settings'))
+  assert.match(text(roster()), /同步角色/)
+  assert.equal(h.requests.length, 0)
+  await sync()
+  assert.deepEqual(writes(h)[0], { path: '/api/mys/genshin/characters', method: 'POST', body: { accountRevision: rev1 } })
+  assert.match(text(roster()), /世界树/)
+  change('原神区服', second.uid)
+  await sync()
+  assert.deepEqual(writes(h)[1].body, { accountRevision: rev1, uid: second.uid, region: second.region })
+  assert.match(text(roster()), /琴.*0 命.*好感 5/)
+  change('搜索角色', '琴')
+  assert.doesNotMatch(text(roster()), /可莉/)
+  change('按元素筛选', 'Pyro')
+  assert.match(text(roster()), /没有匹配/)
+  change('搜索角色', '')
+  assert.match(text(roster()), /可莉/)
+  assert.equal(h.requests.length, 2)
+  await sync()
+  assert.match(text(roster()), /验证.*上次.*可莉/)
+  assert.doesNotMatch(text(roster()), /do not echo/)
+  await sync()
+  assert.match(text(roster()), /战绩不可见.*上次同步.*可莉/)
+  button(main(), '每日签到').props.onClick()
+  assert.ok(launch(main(), h))
+  button(main(), '原神角色').props.onClick()
+  assert.match(text(roster()), /可莉/)
+  change('原神区服', profile.uid)
+  assert.doesNotMatch(text(roster()), /可莉|验证/)
+  status.accountRevision = rev2
+  assert.doesNotMatch(text(roster()), /500000002/)
+})
+
+test('Genshin: show why sync is disabled and offer SMS login if only the record session expired', async () => {
+  const status = fixture()
+  status.running = true
+  status.login.hasStoken = true
+  const h = harness({ respond: ({ method }) => method === 'GET' ? status : { ok: false, error: { code: 'login' } } })
+  const main = () => h.render('section', () => h.tree(status))
+  nodes(main()).find(n => n.type?.name === 'Button' && text(n) === '原神角色').props.onClick()
+  function roster() {
+    const entry = nodes(main()).find(n => n.type?.name === 'GenshinRoster')
+    return h.render(entry.props.key, () => entry.type(entry.props))
+  }
+  assert.match(text(roster()), /正在签到/)
+  status.running = false
+  await nodes(roster()).find(n => n.type?.name === 'Button' && text(n) === '同步角色').props.onClick()
+  const login = nodes(roster()).find(n => n.type?.name === 'Button' && text(n) === h.t('relogin'))
+  assert.equal(typeof login?.props.onClick, 'function')
+  assert.equal(writes(h).length, 1)
+})
+
+test('Genshin: switching views during a pending save keeps failure feedback visible', async () => {
+  const status = fixture()
+  const h = harness({ respond: ({ method }) => method === 'GET' ? status : { ok: false, error: { code: 'config-conflict' } } })
+  const main = () => h.render('section', () => h.tree(status))
+  communityCheckbox(main(), h).props.onChange({ target: { checked: false } })
+  nodes(main()).find(n => n.type?.name === 'Button' && text(n) === '原神角色').props.onClick()
+  await h.tickSave()
+  assert.ok(text(main()).includes(h.t('saveConflict')))
+})
+
+test('Genshin: logout unmounts old roster even when status refresh is offline', async () => {
+  const before = fixture(), after = fixture(config(), rev1, rev2)
+  after.login = { state: 'anonymous' }
+  const h = harness({ respond: request => {
+    if (request.path === '/api/mys/logout') return { ok: true, status: after }
+    throw new Error('offline')
+  } })
+  const main = () => h.render('section', () => h.tree(before))
+  const press = key => nodes(main()).find(n => n.type?.name === 'Button' && text(n) === h.t(key)).props.onClick()
+  press('deleteLogin')
+  press('deleteConfirm')
+  await new Promise(resolve => setImmediate(resolve))
+  press('rosterTab')
+  assert.equal(nodes(main()).some(n => n.type?.name === 'GenshinRoster'), false)
+  assert.match(text(main()), /请先登录米游社/)
+})
+
+test('Genshin: a late settings reply cannot restore the previous account after SMS confirmation', async () => {
+  const stale = deferred(), next = fixture(config(), rev1, rev2)
+  const h = harness({ respond: ({ method }) => method === 'GET' ? next : stale.promise })
+  const panel = h.createCheckinPanel({ initialStatus: fixture(), changed() {} })
+  panel.patchDraft(draft => ({ ...draft, enabled: true }))
+  const saving = h.tickSave()
+  await new Promise(resolve => setImmediate(resolve))
+  panel.accountConfirmed(next)
+  assert.equal(panel.view().status.accountRevision, rev2)
+  stale.resolve({ ok: true, status: fixture({ ...config(), enabled: true }, rev3, rev1) })
+  await saving
+  assert.equal(panel.view().status.accountRevision, rev2)
+  assert.equal(panel.view().targets.accountRevision, rev2)
+})
+
+test('Genshin: signed out users see a localized login prompt without a request', () => {
+  const h = harness({ locale: 'en' }), status = fixture()
+  status.login = { state: 'anonymous' }
+  const main = () => h.render('section', () => h.tree(status))
+  const open = nodes(main()).find(n => n.type?.name === 'Button' && text(n) === 'Genshin characters')
+  assert.ok(open)
+  open.props.onClick()
+  assert.match(text(main()), /[Ss]ign in.*characters/)
+  assert.equal(h.requests.length, 0)
+})
 
 test('targets and plan are visible before results; only advanced settings and diagnostics start closed', () => {
   const h = harness(), status = fixture()

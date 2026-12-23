@@ -108,6 +108,344 @@ async function completeLogin(service) {
   return { started, confirmed: await service.routeLoginSubmit(loginRequest('submit', { flowId, code: '123456' })) }
 }
 
+const rosterUrl = '/api/mys/genshin/characters'
+const captchaUrl = '/api/mys/genshin/captcha'
+const cardApi = 'https://api-takumi-record.mihoyo.com/game_record/app/card/wapi/'
+const widgetResult = { geetest_challenge: 'widget-id', geetest_validate: 'user-validation', geetest_seccode: 'user-code' }
+const sky = { game_uid: '100000001', region: 'cn_gf01', nickname: '旅行者', region_name: '天空岛' }
+const tree = { game_uid: '500000002', region: 'cn_qd01', nickname: '旅人', region_name: '世界树' }
+const icon = 'https://act-upload.mihoyo.com/ys/character_icon/UI_AvatarIcon_Ayaka.png'
+const avatar = { id: 10000002, name: '神里绫华', icon, rarity: 5, level: 90, element: 'Cryo', actived_constellation_num: 0, fetter: 10, ignored: 'private' }
+
+function rosterSetup(t) {
+  freshHome()
+  const ctx = createCtx(), service = new MysService(ctx, { enabled: false })
+  t.after(() => service.dispose())
+  const route = ctx.routes.get(rosterUrl)
+  assert.ok(route, 'roster endpoint registered')
+  assert.deepEqual(route.methods, ['POST'])
+  const calls = []
+  const mock = { roles: [sky], record: () => jsonResponse({ retcode: 0, data: { list: [{ base: avatar }] } }) }
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    calls.push({ url, ...options })
+    if (url.endsWith('/getUserGameRolesByCookie?game_biz=hk4e_cn')) return jsonResponse({ retcode: 0, data: { list: mock.roles } }, mock.headers)
+    if (url === cardApi + 'createVerification?is_high=true') return mock.create?.() ?? jsonResponse({ retcode: 0, data: { gt: 'site-id', challenge: 'widget-id', new_captcha: 1, extra: 'secret' } })
+    if (url === cardApi + 'verifyVerification') return mock.verify?.() ?? jsonResponse({ retcode: 0, data: { challenge: 'server-only' } })
+    return mock.record()
+  })
+  service.store.setAuth({ aid: '900000', cookies: { ltuid_v2: '900000', ltoken_v2: 'test-login', ltmid_v2: 'mid', stoken_v2: 'must-not-send' } })
+  async function sync(params = {}) {
+    const request = new Request('http://x' + rosterUrl, { method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ accountRevision: service.accountRevision, ...params }) })
+    return (await route.fetch(request)).json()
+  }
+  async function answer(challenge, params = { action: 'solve', result: widgetResult }) {
+    const request = new Request('http://x' + captchaUrl, { method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ accountRevision: service.accountRevision, challengeId: challenge.challengeId, ...params }) })
+    return (await ctx.routes.get(captchaUrl).fetch(request)).json()
+  }
+  return { calls, service, sync, mock, answer }
+}
+
+test('roster: one binding read and one list read; no check-in writes, credentials, or arbitrary icon hosts', async t => {
+  const { calls, service, sync, mock } = rosterSetup(t)
+  mock.record = () => jsonResponse({ retcode: 0, data: { list: [{ base: avatar },
+    { id: 42, name: '旅行者', icon: 'https://mihoyo.com.example.org/untrusted.png' }] } })
+  const before = structuredClone(service.state)
+  const result = await sync()
+  assert.equal(result.ok, true)
+  assert.deepEqual(result.characters[0], { id: '10000002', name: '神里绫华', icon, level: 90, rarity: 5, element: 'Cryo', constellation: 0, friendship: 10 })
+  assert.equal(result.characters[1].icon, null)
+  assert.equal(result.characters[1].constellation, null)
+  assert.equal(result.profile.uid, sky.game_uid)
+  assert.equal(result.accountRevision, service.accountRevision)
+  assert.ok(result.syncedAt > 0)
+  assert.doesNotMatch(JSON.stringify(result), /private|must-not-send|test-login|untrusted/)
+  assert.deepEqual(service.state, before)
+  assert.equal(calls.length, 2)
+  assert.equal(calls[1].url, 'https://api-takumi-record.mihoyo.com/game_record/app/genshin/api/character/list')
+  assert.equal(calls[1].method, 'POST')
+  assert.deepEqual(JSON.parse(calls[1].body), { role_id: 100000001, server: 'cn_gf01' })
+  for (const call of calls) {
+    assert.match(call.headers.Cookie, /ltoken_v2=test-login/)
+    assert.doesNotMatch(call.headers.Cookie, /must-not-send/)
+    assert.equal(call.redirect, 'manual')
+  }
+})
+
+test('roster: require bound UID and region and ask on multiple profiles', async t => {
+  const { calls, sync, mock } = rosterSetup(t)
+  mock.roles = []
+  assert.equal((await sync()).error.code, 'no-role')
+  mock.roles = [sky, tree]
+  const pick = await sync()
+  assert.equal(pick.profile, null)
+  assert.equal(pick.profiles.length, 2)
+  assert.equal((await sync({ uid: tree.game_uid, region: sky.region })).error.code, 'unbound')
+  assert.equal(calls.length, 3)
+  const result = await sync({ uid: tree.game_uid, region: tree.region })
+  assert.equal(result.profile.uid, tree.game_uid)
+  assert.deepEqual(JSON.parse(calls.at(-1).body), { role_id: 500000002, server: tree.region })
+})
+
+test('roster: verification at binding stops before requesting the record list', async t => {
+  const { sync, mock, calls } = rosterSetup(t)
+  mock.headers = [['x-rpc-aigis', 'sensitive-challenge']]
+  const reply = await sync()
+  assert.equal(reply.error.code, 'binding-verification')
+  assert.doesNotMatch(JSON.stringify(reply), /sensitive-challenge/)
+  assert.equal(calls.length, 1)
+})
+
+const needWidget = () => jsonResponse({ retcode: 1034, message: 'secret' })
+test('roster: only manual verification resumes one list read, scoped to the original UID', async t => {
+  const { sync, mock, calls, answer, service } = rosterSetup(t)
+  mock.roles = [sky, tree]
+  const success = mock.record
+  mock.record = needWidget
+  const before = structuredClone(service.state)
+  const reply = await sync({ uid: tree.game_uid, region: tree.region })
+  assert.ok(reply.challenge, 'returns a manual roster widget')
+  assert.equal(reply.ok, true)
+  assert.equal(reply.challenge.version, 'gt3')
+  assert.equal(reply.challenge.config.captchaId, 'site-id')
+  assert.equal(reply.challenge.config.newCaptcha, true)
+  assert.ok(reply.challenge.expiresAt > Date.now())
+  assert.equal(calls.length, 3)
+  assert.doesNotMatch(JSON.stringify(service.statusPayload()), /widget-id|site-id/)
+  assert.equal(service.communityCaptcha.view(), null)
+  assert.equal((await answer(reply.challenge, { action: 'solve', result: widgetResult, uid: sky.game_uid })).error.code, 'bad-request')
+  mock.record = success
+  const result = await answer(reply.challenge)
+  assert.equal(result.profile.uid, tree.game_uid)
+  assert.equal(result.characters[0].name, avatar.name)
+  assert.equal((await answer(reply.challenge)).error.code, 'challenge-used')
+  assert.equal(calls.length, 5)
+  assert.equal(calls[2].method, 'GET')
+  assert.equal(calls[3].method, 'POST')
+  assert.deepEqual(JSON.parse(calls[3].body), { geetest_challenge: 'widget-id', geetest_validate: 'user-validation', geetest_seccode: 'user-code' })
+  for (const call of calls.slice(2, 4)) {
+    assert.equal(call.headers['x-rpc-challenge_path'], calls[1].url)
+    assert.equal(call.headers['x-rpc-challenge_game'], '2')
+    assert.doesNotMatch(call.headers.Cookie, /must-not-send/)
+  }
+  assert.equal(calls[4].headers['x-rpc-challenge'], 'server-only')
+  assert.equal(calls[4].body, calls[1].body)
+  assert.equal(calls[4].url, calls[1].url)
+  assert.doesNotMatch(JSON.stringify([reply, result]), /server-only|user-validation|secret|test-login/)
+  assert.deepEqual(service.state, before)
+})
+
+test('roster: send only the three final values from the manual widget even if it refreshed', async t => {
+  const { sync, mock, calls, answer } = rosterSetup(t)
+  const success = mock.record
+  mock.record = needWidget
+  const { challenge } = await sync()
+  mock.record = success
+  const result = { geetest_challenge: 'refreshed-id', geetest_validate: 'manual-check', geetest_seccode: 'manual-check|widget', extra: 'ignore' }
+  const reply = await answer(challenge, { action: 'solve', result })
+  assert.equal(reply.ok, true)
+  assert.equal(calls.length, 5)
+  assert.equal(calls[3].url, cardApi + 'verifyVerification')
+  assert.deepEqual(JSON.parse(calls[3].body), {
+    geetest_challenge: 'refreshed-id', geetest_validate: 'manual-check', geetest_seccode: 'manual-check|widget',
+  })
+  assert.doesNotMatch(JSON.stringify([calls[4], reply]), /refreshed-id|manual-check/)
+})
+
+test('roster: cancelled, replaced, expired or invalid submissions never reach verification', async t => {
+  const { sync, mock, calls, answer } = rosterSetup(t)
+  mock.record = needWidget
+  const { challenge } = await sync()
+  assert.ok(challenge)
+  assert.equal((await answer(challenge, { action: 'cancel' })).ok, true)
+  assert.equal((await answer(challenge)).error.code, 'challenge-cancelled')
+  const old = await sync(), fresh = await sync()
+  assert.equal((await answer(old.challenge)).error.code, 'challenge-replaced')
+  assert.equal((await answer(fresh.challenge, { action: 'solve', result: {} })).error.code, 'invalid-proof')
+  const late = await sync()
+  t.mock.method(Date, 'now', () => late.challenge.expiresAt + 1)
+  assert.equal((await answer(late.challenge)).error.code, 'challenge-expired')
+  assert.equal(calls.length, 12)
+})
+
+test('roster: server acceptance after the local deadline counts if submitted in time', async t => {
+  const { sync, mock, calls, answer } = rosterSetup(t)
+  const success = mock.record
+  mock.record = needWidget
+  const { challenge } = await sync()
+  mock.record = success
+  let now = challenge.expiresAt - 1000
+  t.mock.method(Date, 'now', () => now)
+  mock.verify = () => {
+    now += 1500
+    return jsonResponse({ retcode: 0, data: { challenge: 'server-only' } })
+  }
+  const result = await answer(challenge)
+  assert.equal(result.ok, true)
+  assert.equal(result.profile.uid, sky.game_uid)
+  assert.equal(calls.length, 5)
+  assert.equal((await answer(challenge)).ok, false)
+  assert.equal(calls.length, 5)
+})
+
+test('roster: an early cleanup callback cannot discard a live verification; a real timeout is identified', async t => {
+  const { sync, mock, calls, answer, service } = rosterSetup(t)
+  const success = mock.record
+  mock.record = needWidget
+  const timers = []
+  const schedule = globalThis.setTimeout
+  t.mock.method(globalThis, 'setTimeout', (fn, ms, ...args) => {
+    if (ms < 90000) return schedule(fn, ms, ...args)
+    timers.push(fn)
+    return { unref() {} }
+  })
+  const { challenge } = await sync()
+  let now = challenge.expiresAt - 100000
+  t.mock.method(Date, 'now', () => now)
+  service.statusPayload()
+  timers.shift()()
+  mock.record = success
+  assert.equal((await answer(challenge)).ok, true)
+  mock.record = needWidget
+  const fresh = await sync()
+  now = fresh.challenge.expiresAt
+  timers.at(-1)()
+  assert.equal((await answer(fresh.challenge)).error.code, 'challenge-expired')
+  assert.equal(calls.length, 8)
+})
+
+test('roster: fail closed on malformed widget, rejected proof or second challenge; no loop', async t => {
+  const { sync, mock, calls, answer } = rosterSetup(t)
+  mock.record = needWidget
+  mock.create = () => jsonResponse({ retcode: 0, data: { gt: 'a', challenge: 'bad challenge' } })
+  assert.equal((await sync()).error.code, 'widget-unavailable')
+  delete mock.create
+  mock.verify = () => jsonResponse({ retcode: 10306, data: { challenge: 'secret' } })
+  const denied = await answer((await sync()).challenge)
+  assert.equal(denied.error.code, 'verification-failed')
+  assert.equal(denied.error.retcode, 10306)
+  delete mock.verify
+  assert.equal((await answer((await sync()).challenge)).error.code, 'verification')
+  assert.equal(calls.length, 3 + 4 + 5)
+})
+
+test('roster: distinguish rejected, incomplete, and additional verification without leaking the response', async t => {
+  const { sync, mock, calls, answer } = rosterSetup(t)
+  mock.record = needWidget
+  for (const [response, code] of [
+    [() => jsonResponse({ retcode: 999999999, message: 'secret', data: { challenge: 'private' } }), 'verification-failed'],
+    [() => jsonResponse({ retcode: 1034, data: {} }), 'verification-extra'],
+    [() => jsonResponse({ retcode: 0, data: { challenge: 'private' } }, [['x-rpc-aigis', 'secret']]), 'verification-extra'],
+    [() => new Response('secret', { status: 503 }), 'verification-http'],
+    [() => new Response('secret', { status: 200 }), 'verification-response'],
+    [() => jsonResponse({ retcode: 0, data: {} }), 'verification-ticket'],
+    [() => jsonResponse({ retcode: 0, data: { challenge: 'private\r\n' } }), 'verification-ticket'],
+    [() => jsonResponse({ retcode: 0, data: { success: false } }), 'verification-failed'],
+  ]) {
+    const { challenge } = await sync()
+    mock.verify = response
+    const before = calls.length
+    const reply = await answer(challenge)
+    assert.equal(reply.error.code, code)
+    assert.equal(reply.error.retcode, undefined)
+    assert.doesNotMatch(JSON.stringify(reply), /private|secret|user-validation|widget-id|test-login/)
+    assert.equal(calls.length, before + 1)
+  }
+})
+
+test('roster: report lost login during widget creation and verification without a retry', async t => {
+  const { sync, mock, calls, answer } = rosterSetup(t)
+  mock.record = needWidget
+  mock.create = () => jsonResponse({ retcode: -100, message: 'secret' })
+  assert.equal((await sync()).error.code, 'login')
+  mock.verify = mock.create
+  delete mock.create
+  assert.equal((await answer((await sync()).challenge)).error.code, 'login')
+  assert.equal(calls.length, 7)
+})
+
+test('roster: rely on explicit server acceptance, not whether the returned challenge string changed', async t => {
+  const { sync, mock, calls, answer } = rosterSetup(t)
+  const success = mock.record
+  mock.record = needWidget
+  mock.verify = () => jsonResponse({ retcode: 0, data: { success: false, challenge: 'not-accepted' } })
+  assert.equal((await answer((await sync()).challenge)).error.code, 'verification-failed')
+  assert.equal(calls.length, 4)
+  const { challenge } = await sync()
+  mock.verify = () => jsonResponse({ retcode: 0, data: { success: true, challenge: 'widget-id' } })
+  mock.record = success
+  assert.equal((await answer(challenge)).characters[0].name, avatar.name)
+  assert.equal(calls.length, 9)
+})
+
+test('roster: a check-in starting during the manual step does not drop a user answer', async t => {
+  const { sync, mock, calls, answer, service } = rosterSetup(t)
+  const success = mock.record
+  mock.record = needWidget
+  const { challenge } = await sync()
+  mock.record = success
+  const checkin = service.runPromise = Promise.resolve()
+  assert.equal((await sync()).error.code, 'busy')
+  const resumed = await answer(challenge)
+  assert.equal(resumed.ok, true)
+  assert.equal(resumed.characters[0].name, avatar.name)
+  assert.equal(service.runPromise, checkin)
+  assert.equal(calls.length, 5)
+})
+
+test('roster: logout during verification cancels resumption and blocks duplicate submissions', async t => {
+  const { sync, mock, calls, answer, service } = rosterSetup(t)
+  const entered = Promise.withResolvers(), wait = Promise.withResolvers()
+  mock.record = needWidget
+  mock.verify = () => { entered.resolve(); return wait.promise }
+  const { challenge } = await sync()
+  assert.ok(challenge)
+  const pending = answer(challenge)
+  await entered.promise
+  assert.equal((await answer(challenge)).ok, false)
+  await service.routeLogout(new Request('http://x'))
+  wait.resolve(jsonResponse({ retcode: 0, data: { challenge: 'server-only' } }))
+  assert.equal((await pending).error.code, 'account-changed')
+  assert.equal(calls.length, 4)
+})
+
+test('roster: failures are not empty results, never retry or relay upstream details', async t => {
+  const { sync, calls, mock } = rosterSetup(t)
+  for (const [code, data, reason] of [[-999, null, 'verification'], [-100, null, 'login'], [10102, null, 'private'],
+    [0, { list: [], is_risk: true }, 'verification'], [0, {}, 'invalid'], [0, { list: [{}] }, 'invalid']]) {
+    mock.record = () => jsonResponse({ retcode: code, data, message: 'secret' })
+    const result = await sync()
+    assert.equal(result.error.code, reason)
+    assert.doesNotMatch(JSON.stringify(result), /secret/)
+  }
+  mock.record = () => { throw new Error('secret') }
+  assert.equal((await sync()).error.code, 'network')
+  mock.record = () => jsonResponse({ retcode: 0, data: { avatars: [] } })
+  assert.deepEqual((await sync()).characters, [])
+  assert.equal(calls.length, 16)
+})
+
+test('roster: reject malformed, stale, overlapping and signed-out requests, discard late replies', async t => {
+  const { service, calls, sync, mock } = rosterSetup(t)
+  assert.equal((await sync({ uid: sky.game_uid })).error.code, 'bad-request')
+  assert.equal((await sync({ url: 'https://example.org' })).error.code, 'bad-request')
+  assert.equal((await sync({ accountRevision: '10000000-0000-4000-8000-000000000001' })).error.code, 'account-changed')
+  assert.equal(calls.length, 0)
+  const entered = Promise.withResolvers(), wait = Promise.withResolvers()
+  mock.record = () => { entered.resolve(); return wait.promise }
+  const pending = sync()
+  await entered.promise
+  assert.equal((await sync()).error.code, 'busy')
+  await service.routeLogout(new Request('http://x'))
+  wait.resolve(jsonResponse({ retcode: 0, data: { avatars: [avatar] } }))
+  const reply = await pending
+  assert.equal(reply.error.code, 'account-changed')
+  assert.equal(reply.characters, undefined)
+  assert.equal((await sync()).error.code, 'login')
+  assert.equal(calls.length, 2)
+})
+
 test('service wiring: routes, login, status', async (t) => {
   freshHome()
   const network = installFakeNetwork()
@@ -120,6 +458,8 @@ test('service wiring: routes, login, status', async (t) => {
   assert.deepEqual([...ctx.routes.keys()].sort(), [
     '/api/mys/community/captcha',
     '/api/mys/config/checkin',
+    '/api/mys/genshin/captcha',
+    '/api/mys/genshin/characters',
     '/api/mys/login/cancel',
     '/api/mys/login/captcha-frame',
     '/api/mys/login/challenge',
