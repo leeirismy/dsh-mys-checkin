@@ -35,6 +35,9 @@ verification protocol and response field mapping from [EagleClark/dsh-genshin-ac
 The manual GT3 submission follows [Geetest's getValidate documentation](https://docs.geetest.com/sensebot/apirefer/api/web#getValidate),
 cross-checked against the [Snap.Hutao.Remastered record client](https://github.com/SnapHutaoRemasteringProject/Snap.Hutao.Remastered/blob/4492c1e4ef71a4345fb964d612605af73c1f4c93/src/Snap.Hutao.Remastered/Snap.Hutao.Remastered/Web/Hoyolab/Takumi/GameRecord/CardClient.cs#L46-L55)
 and [its response model](https://github.com/SnapHutaoRemasteringProject/Snap.Hutao.Remastered/blob/4492c1e4ef71a4345fb964d612605af73c1f4c93/src/Snap.Hutao.Remastered/Snap.Hutao.Remastered/Service/Geetest/GeetestWebResponse.cs#L16-L23).
+Equipment properties and batch sizes were checked against the same project's
+[record detail mapping](https://github.com/EagleClark/dsh-genshin-account/blob/2c3522966be3a6919e4e0e4685ca4b4d0b4b4da8/lib/sources/miyoushe.js#L733-L829).
+The local wish importer reads the Genshin section of [UIGF v4](https://uigf.org/zh/standards/uigf.html); no certification is claimed.
 No game data or character portraits are bundled. The portraits fetched at
 runtime belong to miHoYo and are not covered by this license.
 

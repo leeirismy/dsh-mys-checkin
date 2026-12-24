@@ -6,6 +6,9 @@ import test from 'node:test'
 import { MysService } from '../lib/service.js'
 
 const ROOT = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-mys-test-'))
+const signOut = (service, accountRevision = service.accountRevision) => service.routeLogout(new Request('http://x/api/mys/logout', {
+  method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ accountRevision }),
+}))
 
 /** Each test gets its own DSH_HOME so no state leaks between them. */
 function freshHome() {
@@ -144,11 +147,19 @@ function rosterSetup(t) {
       body: JSON.stringify({ accountRevision: service.accountRevision, challengeId: challenge.challengeId, ...params }) })
     return (await ctx.routes.get(captchaUrl).fetch(request)).json()
   }
-  return { calls, service, sync, mock, answer }
+  async function post(action, data) {
+    const url = '/api/mys/genshin/' + action
+    const route = ctx.routes.get(url)
+    assert.equal(route?.requestBody, 'streaming', url)
+    return (await route.fetch(new Request('http://x' + url, { method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ accountRevision: service.accountRevision, ...data }) }))).json()
+  }
+  return { calls, service, sync, mock, answer, post, details: ({ rosterId, cursor }) => post('details', { rosterId, cursor }) }
 }
 
 test('roster: one binding read and one list read; no check-in writes, credentials, or arbitrary icon hosts', async t => {
   const { calls, service, sync, mock } = rosterSetup(t)
+  mock.roles = [{ ...sky, level: 59 }]
   mock.record = () => jsonResponse({ retcode: 0, data: { list: [{ base: avatar },
     { id: 42, name: '旅行者', icon: 'https://mihoyo.com.example.org/untrusted.png' }] } })
   const before = structuredClone(service.state)
@@ -158,6 +169,7 @@ test('roster: one binding read and one list read; no check-in writes, credential
   assert.equal(result.characters[1].icon, null)
   assert.equal(result.characters[1].constellation, null)
   assert.equal(result.profile.uid, sky.game_uid)
+  assert.equal(result.profile.level, 59)
   assert.equal(result.accountRevision, service.accountRevision)
   assert.ok(result.syncedAt > 0)
   assert.doesNotMatch(JSON.stringify(result), /private|must-not-send|test-login|untrusted/)
@@ -379,6 +391,97 @@ test('roster: rely on explicit server acceptance, not whether the returned chall
   assert.equal(calls.length, 9)
 })
 
+const equip = id => ({ base: { id, weapon_type: 1 }, skills: [{ skill_type: 2, level: 8 }],
+  weapon: { id: 321, name: '试作斩岩', level: 90, affix_level: 2, rarity: 4, icon, other: 'private' },
+  relics: [{ pos: 2, set: { name: '角斗士' }, name: '羽毛', level: 20, rarity: 5,
+    main_property: { property_type: 1, value: '311' }, sub_property_list: [{ property_type: 1, value: '5.8%' }] }] })
+const detailRows = ids => jsonResponse({ retcode: 0, data: { list: ids.map(equip), property_map: { 1: { name: '攻击力' } } } })
+test('details: bounded batches are bound to the roster and cannot be replayed or redirected', async t => {
+  const { calls, sync, mock, details, post, service } = rosterSetup(t)
+  const ids = Array.from({ length: 21 }, (_, i) => i + 1)
+  mock.record = () => jsonResponse({ retcode: 0, data: { list: ids.map(id => ({ ...avatar, id })) } })
+  const before = structuredClone(service.state), list = await sync()
+  assert.ok(list.rosterId && list.cursor)
+  assert.equal(calls.length, 2)
+  assert.equal((await post('details', { rosterId: list.rosterId, cursor: list.cursor, character_ids: [45] })).ok, false)
+  mock.record = () => detailRows(ids.slice(0, 20))
+  const first = await details(list)
+  assert.equal(first.details.length, 20)
+  assert.match(calls[2].url, /character\/detail$/)
+  assert.deepEqual(JSON.parse(calls[2].body), { role_id: 100000001, server: 'cn_gf01', character_ids: ids.slice(0, 20) })
+  assert.deepEqual(first.details[0].talents, [null, 8, null])
+  assert.equal(first.details[0].weapon.refinement, 2)
+  assert.equal(first.details[0].artifacts[0].main.value, '311')
+  assert.deepEqual(first.details[0].artifacts[0].subs, [{ name: '攻击力', value: '5.8%' }])
+  assert.doesNotMatch(JSON.stringify(first), /private|test-login/)
+  assert.equal((await details(list)).ok, false)
+  assert.equal(first.done, false)
+  assert.equal(first.covered, 20)
+  assert.equal(first.total, 21)
+  mock.record = () => detailRows([21])
+  const last = await details(first)
+  assert.equal(last.done, true)
+  assert.equal(last.covered, 21)
+  assert.deepEqual(JSON.parse(calls[3].body).character_ids, [21])
+  assert.equal(calls.length, 4)
+  assert.deepEqual(service.state, before)
+  t.mock.method(Date, 'now', () => list.syncedAt + 1800001)
+  assert.equal((await details(last)).error.code, 'roster-stale')
+})
+
+test('details: empty, partial, duplicate, unknown and replaced roster data are not full coverage', async t => {
+  const { calls, sync, mock, details } = rosterSetup(t)
+  mock.record = () => jsonResponse({ retcode: 0, data: { list: [] } })
+  const empty = await sync()
+  assert.equal(empty.cursor, null)
+  assert.equal((await details(empty)).ok, false)
+  mock.record = () => jsonResponse({ retcode: 0, data: { list: Array.from({ length: 20 }, (_, i) => ({ ...avatar, id: i + 1 })) } })
+  const one = await sync(), two = await sync()
+  assert.equal((await details(one)).error.code, 'roster-stale')
+  assert.equal(calls.length, 6)
+  for (const ids of [[2, 2], [44]]) {
+    mock.record = () => detailRows(ids)
+    assert.equal((await details(two)).error.code, 'invalid')
+  }
+  mock.record = () => detailRows([1])
+  const result = await details(two)
+  assert.equal(result.details.length, 1)
+  assert.equal(result.done, true)
+  assert.equal(result.partial, true)
+  assert.equal(result.covered, 1)
+})
+
+test('details: manual verification resumes just the interrupted detail batch, not the roster', async t => {
+  const { calls, sync, mock, details, answer } = rosterSetup(t)
+  const roster = await sync()
+  mock.record = needWidget
+  const prompt = await details(roster)
+  assert.equal(prompt.challenge.version, 'gt3')
+  assert.equal(prompt.ids, undefined)
+  assert.equal((await details(roster)).ok, false)
+  mock.record = () => detailRows([avatar.id])
+  const result = await answer(prompt.challenge)
+  assert.equal(result.details.length, 1)
+  assert.equal(calls[3].headers['x-rpc-challenge_path'], calls[1].url)
+  assert.equal(calls[4].headers['x-rpc-challenge_path'], calls[1].url)
+  assert.equal(calls[5].url, calls[2].url)
+  assert.equal(calls[5].body, calls[2].body)
+  assert.equal(calls[5].headers['x-rpc-challenge'], 'server-only')
+  assert.equal((await answer(prompt.challenge)).ok, false)
+  assert.equal(calls.length, 6)
+})
+
+test('details: logout discards a late batch', async t => {
+  const { sync, mock, details, service } = rosterSetup(t)
+  const roster = await sync(), entered = Promise.withResolvers(), reply = Promise.withResolvers()
+  mock.record = () => { entered.resolve(); return reply.promise }
+  const read = details(roster)
+  await entered.promise
+  await signOut(service)
+  reply.resolve(detailRows([avatar.id]))
+  assert.equal((await read).error.code, 'account-changed')
+})
+
 test('roster: a check-in starting during the manual step does not drop a user answer', async t => {
   const { sync, mock, calls, answer, service } = rosterSetup(t)
   const success = mock.record
@@ -404,7 +507,7 @@ test('roster: logout during verification cancels resumption and blocks duplicate
   const pending = answer(challenge)
   await entered.promise
   assert.equal((await answer(challenge)).ok, false)
-  await service.routeLogout(new Request('http://x'))
+  await signOut(service)
   wait.resolve(jsonResponse({ retcode: 0, data: { challenge: 'server-only' } }))
   assert.equal((await pending).error.code, 'account-changed')
   assert.equal(calls.length, 4)
@@ -437,13 +540,116 @@ test('roster: reject malformed, stale, overlapping and signed-out requests, disc
   const pending = sync()
   await entered.promise
   assert.equal((await sync()).error.code, 'busy')
-  await service.routeLogout(new Request('http://x'))
+  await signOut(service)
   wait.resolve(jsonResponse({ retcode: 0, data: { avatars: [avatar] } }))
   const reply = await pending
   assert.equal(reply.error.code, 'account-changed')
   assert.equal(reply.characters, undefined)
   assert.equal((await sync()).error.code, 'login')
   assert.equal(calls.length, 2)
+})
+
+const wishTarget = { uid: sky.game_uid, region: sky.region }
+const draw = { id: '9999999999999999998', item_id: '10000002', gacha_type: '400', uigf_gacha_type: '301', time: '2025-12-31 20:42:13', name: '神里绫华', rank_type: '5', extra: 'discard-secret' }
+const archive = (rosterId, list = [draw]) => ({ action: 'preview', rosterId, version: 'v4.2', entry: { uid: sky.game_uid, timezone: 0, list } })
+test('wishes: preview, confirm once, merge conflicts safely, isolate owners and preserve the archive after restart', async t => {
+  const { sync, post, calls, service } = rosterSetup(t)
+  const { rosterId } = await sync()
+  const second = { ...draw, id: '9999999999999999999', rank_type: '4', gacha_type: '301' }
+  const third = { ...draw, id: '13', rank_type: undefined, name: undefined, gacha_type: '302', uigf_gacha_type: '302' }
+  const preview = await post('wishes', archive(rosterId, [draw, second, draw, third]))
+  assert.deepEqual(preview.counts, { added: 3, duplicates: 1, conflicts: 0 })
+  assert.deepEqual((await post('wishes', { action: 'list' })).profiles, [])
+  const save = { action: 'import', rosterId, previewId: preview.previewId }
+  assert.equal((await post('wishes', save)).ok, true)
+  assert.equal((await post('wishes', save)).ok, false)
+  const changed = await post('wishes', archive(rosterId, [{ ...draw, name: '不应覆盖' }, second]))
+  assert.deepEqual(changed.counts, { added: 0, duplicates: 1, conflicts: 1 })
+  const read = { action: 'read', ...wishTarget }
+  const view = await post('wishes', read)
+  assert.equal(view.rows[0].id, second.id)
+  assert.equal(view.rows[1].name, draw.name)
+  assert.equal(view.rows[0].time, '2026-01-01 04:42:13')
+  assert.deepEqual(view.stats.pools, { 301: 2, 302: 1 })
+  assert.equal(view.stats.unknown, 1)
+  assert.equal(view.stats.latest.id, draw.id)
+  assert.equal((await post('wishes', { ...read, pool: '301', star: '4' })).rows.length, 1)
+  assert.doesNotMatch(JSON.stringify([view, preview]), /discard-secret|test-login/)
+  assert.doesNotMatch(JSON.stringify([service.state, service.statusPayload()]), /9999999999999999998|神里绫华/)
+  const auth = service.state.auth
+  service.store.setAuth({ ...auth, aid: '800000' })
+  assert.deepEqual((await post('wishes', { action: 'list' })).profiles, [])
+  assert.equal((await post('wishes', read)).rows.length, 0)
+  service.store.setAuth(auth)
+  assert.equal(calls.length, 2)
+  service.dispose()
+  const ctx = createCtx(), again = new MysService(ctx, { enabled: false })
+  t.after(() => again.dispose())
+  const url = '/api/mys/genshin/wishes'
+  const query = async () => (await ctx.routes.get(url).fetch(new Request('http://x' + url, { method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ ...read, accountRevision: again.accountRevision }) }))).json()
+  assert.equal((await query()).stats.total, 3)
+  assert.equal((await signOut(again, service.accountRevision)).error.code, 'account-changed')
+  assert.equal((await again.routeLogout(new Request('http://x'))).ok, false)
+  assert.equal((await query()).stats.total, 3)
+  await signOut(again)
+  again.store.setAuth(auth)
+  assert.equal((await query()).stats.total, 0)
+})
+
+test('wishes: reject stale, mismatched, invalid and oversize data; never lose old rows on failed writes', async t => {
+  const { sync, post, service } = rosterSetup(t)
+  const { rosterId } = await sync()
+  const a = archive(rosterId)
+  for (const bad of [{ ...a, entry: { ...a.entry, uid: tree.game_uid } }, { ...a, version: 'v3.0' }, { ...a, rosterId: 'other' },
+    archive(rosterId, [{ ...draw, id: 1 }]), archive(rosterId, [{ ...draw, time: '2025-02-29 15:07:06' }]),
+    { ...a, padding: 'x'.repeat(11 * 1024 * 1024) }]) assert.equal((await post('wishes', bad)).ok, false)
+  const approve = async data => post('wishes', { action: 'import', rosterId, previewId: (await post('wishes', data)).previewId })
+  assert.equal((await approve(a)).ok, true)
+  const rename = t.mock.method(fs, 'renameSync', () => { throw new Error('secret path') })
+  const rejected = await approve(archive(rosterId, [{ ...draw, id: '42' }]))
+  rename.mock.restore()
+  assert.equal(rejected.error.code, 'wish-storage')
+  assert.doesNotMatch(JSON.stringify(rejected), /secret path/)
+  const read = () => post('wishes', { action: 'read', ...wishTarget })
+  assert.equal((await read()).stats.total, 1)
+  assert.equal((await post('wishes', { action: 'clear', ...wishTarget })).ok, true)
+  assert.equal((await read()).stats.total, 0)
+  assert.equal(service.state.auth.aid, '900000')
+})
+
+test('wishes: a normalized timestamp must be readable, file is private, and cleanup failure cannot block logout', async t => {
+  const { sync, post, service } = rosterSetup(t)
+  const { rosterId } = await sync()
+  const rollover = archive(rosterId, [{ ...draw, time: '2099-12-31 22:00:00' }])
+  assert.equal((await post('wishes', rollover)).ok, false)
+  const { previewId } = await post('wishes', archive(rosterId))
+  assert.equal((await post('wishes', { action: 'import', rosterId, previewId })).ok, true)
+  const file = path.join(service.store.directory, 'wishes-900000.json')
+  if (process.platform !== 'win32') {
+    assert.equal(fs.statSync(file).mode & 0o777, 0o600)
+    assert.equal(fs.statSync(service.store.directory).mode & 0o777, 0o700)
+  }
+  const rm = t.mock.method(fs, 'rmSync', () => { throw new Error('private path') })
+  const result = await signOut(service)
+  rm.mock.restore()
+  assert.equal(result.ok, true)
+  assert.equal(result.wishesWarning, true)
+  assert.equal(service.state.auth, null)
+  assert.doesNotMatch(JSON.stringify(result), /private path/)
+})
+
+test('wishes: supported v4 files paginate without rounding record IDs or leaking other regions', async t => {
+  const { sync, post } = rosterSetup(t)
+  const { rosterId } = await sync()
+  for (const version of ['v4.0', 'v4.1', 'v4.2']) {
+    const data = { ...archive(rosterId, Array.from({ length: 26 }, (_, n) => ({ ...draw, id: String(n + 1) }))), version }
+    const preview = await post('wishes', data)
+    assert.equal(preview.ok, true)
+    if (preview.counts.added) assert.equal((await post('wishes', { action: 'import', rosterId, previewId: preview.previewId })).ok, true)
+  }
+  assert.equal((await post('wishes', { action: 'read', ...wishTarget, page: 1 })).rows[0].id, '1')
+  assert.equal((await post('wishes', { action: 'read', ...wishTarget, region: tree.region })).stats.total, 0)
 })
 
 test('service wiring: routes, login, status', async (t) => {
@@ -460,6 +666,8 @@ test('service wiring: routes, login, status', async (t) => {
     '/api/mys/config/checkin',
     '/api/mys/genshin/captcha',
     '/api/mys/genshin/characters',
+    '/api/mys/genshin/details',
+    '/api/mys/genshin/wishes',
     '/api/mys/login/cancel',
     '/api/mys/login/captcha-frame',
     '/api/mys/login/challenge',
@@ -705,7 +913,7 @@ test('delete login clears the stored credentials', async (t) => {
   await completeLogin(service)
   assert.notEqual(service.state.auth, null)
 
-  const deleted = await service.routeLogout(new Request('http://x/api/mys/logout', { method: 'POST', body: '{}' }))
+  const deleted = await signOut(service)
   assert.equal(deleted.ok, true)
   assert.equal(service.state.auth, null)
   const status = await service.routeStatus()

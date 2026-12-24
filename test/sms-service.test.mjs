@@ -160,7 +160,7 @@ for (const action of ['cancel', 'logout', 'replace', 'dispose', 'expire']) test(
   const submitting = service.routeLoginSubmit(req('submit', { flowId, code: '123456' }))
   await entered.promise
   if (action === 'cancel') await service.routeLoginCancel(req('cancel', { flowId }))
-  if (action === 'logout') await service.routeLogout(req('logout'))
+  if (action === 'logout') await service.routeLogout(req('logout', { accountRevision: service.accountRevision }))
   if (action === 'replace') await service.routeLoginStart(req('start', { phone: '13900139000' }))
   if (action === 'dispose') service.dispose()
   if (action === 'expire') service.sms.now = () => Date.now() + 300001

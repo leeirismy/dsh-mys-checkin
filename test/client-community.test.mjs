@@ -17,7 +17,7 @@ function harness({ respond = () => { throw new Error('Unexpected offline request
   let timerId = 0, hookIndex = 0, renderingBadge = false, badgeEffect
   const badgeState = []
   const viewStates = new Map()
-  let state = null, viewKey, rosterEffect
+  let state = null, viewKey, rosterEffect, wishEffect
   const React = {
     createElement: (type, props, ...children) => ({ type, props: { ...props, children } }),
     useState(init) {
@@ -39,6 +39,7 @@ function harness({ respond = () => { throw new Error('Unexpected offline request
     useEffect: (fn) => {
       if (renderingBadge) badgeEffect ??= fn
       if (viewKey === rev1) rosterEffect = fn
+      if (viewKey === 'wishes') wishEffect = fn
     },
     useRef: (current) => state ? (state[hookIndex++] ??= { current }) : { current },
     useCallback: (fn) => fn, useMemo: (fn) => fn(),
@@ -84,6 +85,7 @@ function harness({ respond = () => { throw new Error('Unexpected offline request
       dispose()
     },
     refreshPanel: () => panel.refresh(),
+    loadWishes: () => wishEffect(),
     badge() {
       const entry = slots.get('shell.overlay')({})
       renderingBadge = true; hookIndex = 0
@@ -178,6 +180,7 @@ test('Genshin: render official widget, wait for manual action, then apply return
   assert.deepEqual(h.requests[1], { path: '/api/mys/genshin/captcha', method: 'POST', body: { accountRevision: rev1, challengeId: rev3, action: 'solve', result } })
   response.resolve({ ...base, characters: [{ id: '1', name: '琴' }], syncedAt: 123 })
   await solved
+  control('gsCharacters').props.onClick()
   assert.match(text(render()), /上次同步.*琴/)
   assert.doesNotMatch(text(render()), /proof|manual|widget-id/)
   assert.equal(h.requests.length, 2)
@@ -273,6 +276,179 @@ test('Genshin: distinguish verification outcomes, displaying only a safe service
   }
 })
 
+function gameView(respond, status = fixture()) {
+  const h = harness({ respond: r => r.method === 'GET' ? status : respond(r) })
+  const main = () => h.render('section', () => h.tree(status))
+  nodes(main()).find(n => n.type?.name === 'Button' && text(n) === h.t('rosterTab')).props.onClick()
+  function render() {
+    const entry = nodes(main()).find(n => n.type?.name === 'GenshinRoster')
+    return h.render(entry.props.key, () => entry.type(entry.props))
+  }
+  const find = label => nodes(render()).find(n => n.props['aria-label'] === label || (n.props.onClick && text(n) === label))
+  const click = label => find(label).props.onClick()
+  const change = (label, value) => find(label).props.onChange({ target: { value } })
+  return { h, render, find, click, change, status }
+}
+const gsProfile = { uid: '100000001', region: 'cn_gf01', level: 59, nickname: '旅人' }
+const gsList = { ok: true, accountRevision: rev1, profile: gsProfile, profiles: [gsProfile], syncedAt: 123, rosterId: rev2, cursor: rev3,
+  characters: [{ id: '1', name: '琴', level: 90, rarity: 5, element: 'Anemo' }, { id: '2', name: '安柏', level: 40, rarity: 4, element: 'Pyro' }] }
+
+test('Genshin: five pages, overview drill-down, sort and failed re-sync keep the same snapshot', async () => {
+  const replies = [gsList, { ok: false, error: { code: 'login' } }]
+  const { render, click, change, h } = gameView(() => { if (!replies.length) throw new TypeError('offline'); return replies.shift() })
+  assert.match(text(render()), /概览.*角色.*武器.*圣遗物.*祈愿/)
+  assert.equal(h.requests.length, 0)
+  await click('同步角色')
+  assert.match(text(render()), /冒险等级 59/)
+  click('火 · 1')
+  assert.match(text(render()), /安柏/)
+  assert.doesNotMatch(text(render()), /琴/)
+  change('按元素筛选', '')
+  change('按星级筛选', '5')
+  assert.doesNotMatch(text(render()), /安柏/)
+  change('按星级筛选', '')
+  change('按等级筛选', '90')
+  assert.doesNotMatch(text(render()), /安柏/)
+  change('按等级筛选', '')
+  change('角色排序', 'level')
+  assert.match(text(render()), /琴.*安柏/)
+  assert.equal(h.requests.length, 1)
+  await click('同步角色')
+  assert.match(text(render()), /登录已失效.*上次同步.*琴/)
+  await click('同步角色')
+  assert.match(text(render()), /网络请求失败.*琴/)
+})
+
+const gsDetail = id => ({ id, talents: [1, 8, 9], weapon: { name: '试作斩岩', type: 1, level: 90, refinement: 2, rarity: 4 },
+  artifacts: [{ name: '羽毛', set: '角斗士', pos: 2, main: { name: '攻击力', value: '311' }, subs: [{ name: '暴击率', value: '7.0%' }] }] })
+const batch = (id, done) => ({ ok: true, accountRevision: rev1, rosterId: rev2, cursor: rev1, syncedAt: 123, details: [gsDetail(id)], done })
+
+test('Genshin: two steps, equipment filters and owner jump use the same detail batches', async () => {
+  const replies = [gsList, batch('1', false), batch('2', true)]
+  const { h, click, change, render } = gameView(() => replies.shift())
+  await click('同步角色')
+  click('武器')
+  assert.equal(h.requests.length, 1)
+  await click('同步详情')
+  assert.equal(h.requests.length, 3)
+  assert.deepEqual(h.requests[1].body, { accountRevision: rev1, rosterId: rev2, cursor: rev3 })
+  assert.equal(h.requests[2].body.cursor, rev1)
+  assert.equal(text(render()).match(/试作斩岩/g).length, 2)
+  change('搜索武器', '西风')
+  assert.doesNotMatch(text(render()), /试作斩岩/)
+  click('圣遗物')
+  assert.match(text(render()), /羽毛.*311.*7.0%/)
+  change('部位', '1')
+  assert.doesNotMatch(text(render()), /羽毛/)
+  change('部位', '2')
+  click('装备者：琴')
+  assert.match(text(render()), /琴.*天赋.*8.*试作斩岩.*羽毛/)
+  assert.equal(h.requests.length, 3)
+})
+
+test('Genshin: stopping detail sync discards the late batch and never requests another', async () => {
+  const delayed = deferred()
+  const { click, h, render } = gameView(r => r.path.endsWith('/characters') ? gsList : delayed.promise)
+  await click('同步角色')
+  const work = click('同步详情')
+  click('停止')
+  delayed.resolve(batch('1', false))
+  await work
+  click('武器')
+  assert.doesNotMatch(text(render()), /试作斩岩/)
+  assert.equal(h.requests.length, 2)
+})
+
+test('Genshin: manual approval resumes only one batch and pauses before the next', async () => {
+  const replies = [gsList, { ...gsList, challenge: { version: 'gt3', expiresAt: Date.now() + 60000, challengeId: rev3 } }, batch('1', false), batch('2', true)]
+  const { click, h, render } = gameView(() => replies.shift())
+  await click('同步角色')
+  await click('同步详情')
+  assert.match(text(render()), /详情同步需要人工验证.*仅恢复本批/)
+  click('武器')
+  await nodes(render()).find(n => n.type?.name === 'CaptchaFrame').props.onResult(rev3, {})
+  assert.equal(h.requests.length, 3)
+  assert.match(text(render()), /1\s*\/\s*2.*试作斩岩/)
+  await click('继续同步')
+  assert.equal(h.requests.length, 4)
+})
+
+test('Genshin: a partial result pauses; a fresh round replaces the previous equipment without mixing owners', async () => {
+  const replies = [gsList, batch('1', false), batch('2', true), gsList, { ...batch('2', false), partial: true }]
+  const { click, h, render } = gameView(() => replies.shift())
+  await click('同步角色')
+  assert.match(text(render()), /详情 0 \/ 2/)
+  await click('同步详情')
+  click('武器')
+  await click('同步角色')
+  assert.match(text(render()), /上次详情.*2 \/ 2/)
+  await click('同步详情')
+  assert.equal(h.requests.length, 5)
+  assert.match(text(render()), /继续同步.*1 \/ 2.*装备者：安柏/)
+  assert.doesNotMatch(text(render()), /上次详情|装备者：琴/)
+})
+
+test('Genshin: preview selects only this UID and game, rejects oversize or unrelated files without uploading', async () => {
+  const { h, click, render } = gameView(r => r.path.endsWith('/characters') ? gsList :
+    { ok: true, counts: { added: 1, conflicts: 0, duplicates: 0 }, previewId: rev1 })
+  await click('同步角色')
+  click('祈愿')
+  function wishes() {
+    const node = nodes(render()).find(n => n.type?.name === 'WishPanel')
+    assert.ok(node)
+    return h.render('wishes', () => node.type(node.props))
+  }
+  const select = async (obj, size = 123) => nodes(wishes()).find(n => n.props.type === 'file').props.onChange({
+    target: { files: [{ size, text: async () => JSON.stringify(obj) }] },
+  })
+  const file = { info: { version: 'v4.2' }, hk4e: [{ uid: '500000002', list: ['other'] }], hkrpg: ['other'] }
+  await select(file)
+  assert.match(text(wishes()), /UID/)
+  file.hk4e.push({ uid: 100000001, timezone: 8, list: [{ id: '1', private: 'other' }] })
+  await select(file, 10485761)
+  assert.match(text(wishes()), /10 MiB/)
+  assert.equal(h.requests.length, 1)
+  await select(file)
+  assert.equal(h.requests[1].body.action, 'preview')
+  assert.doesNotMatch(JSON.stringify(h.requests[1]), /other|500000002|hkrpg/)
+  assert.match(text(wishes()), /新增 1/)
+  assert.equal(h.requests.length, 2)
+})
+
+test('Genshin: an unsynced server never defaults to another archive when viewing or clearing wishes', async () => {
+  const other = { uid: '500000002', region: 'cn_qd01' }
+  const { h, click, change, render } = gameView(r => r.path.endsWith('/characters')
+    ? { ok: true, profiles: [gsProfile, other], profile: null, accountRevision: rev1 }
+    : { ok: true, profiles: [gsProfile], stats: { total: 1, pools: {} }, rows: [] })
+  await click('同步角色')
+  change('原神区服', other.uid)
+  click('祈愿')
+  const wishes = () => {
+    const node = nodes(render()).find(n => n.type?.name === 'WishPanel')
+    return h.render('wishes', () => node.type(node.props))
+  }
+  wishes(); h.loadWishes()
+  await new Promise(resolve => setImmediate(resolve))
+  assert.deepEqual(h.requests[1].body, { ...other, accountRevision: rev1, action: 'read', page: 0 })
+  nodes(wishes()).find(n => text(n) === '清除此区服' && n.props.onClick).props.onClick()
+  assert.match(text(wishes()), /500000002/)
+  await nodes(wishes()).find(n => text(n) === '确认清除' && n.props.onClick).props.onClick()
+  assert.deepEqual(h.requests[2].body, { ...other, accountRevision: rev1, action: 'clear' })
+})
+
+test('Genshin: distinguish absent equipment from empty slots and stale filters', async () => {
+  const replies = [gsList, { ...batch('1', true), details: [{ id: '1', talents: [1, 2, 3], weapon: null, artifacts: null }, { id: '2', talents: [1, 2, 3], weapon: null, artifacts: [] }] }]
+  const { click, render } = gameView(() => replies.shift())
+  await click('同步角色')
+  click('武器')
+  assert.doesNotMatch(text(render()), /0 \/ 0/)
+  await click('同步详情')
+  assert.match(text(render()), /接口未提供/)
+  assert.doesNotMatch(text(render()), /没有这类装备/)
+  click('圣遗物')
+  assert.match(text(render()), /接口未提供/)
+})
+
 test('Genshin: manual sync, local filters, same-profile stale data and account isolation', async () => {
   const profile = { uid: '100000001', region: 'cn_gf01', regionName: '天空岛', nickname: '旅人' }
   const second = { uid: '500000002', region: 'cn_qd01', regionName: '世界树', nickname: '旅行者' }
@@ -291,7 +467,7 @@ test('Genshin: manual sync, local filters, same-profile stale data and account i
   const h = harness({ respond: ({ method }) => method === 'GET' ? status : replies.shift() })
   const main = () => h.render('section', () => h.tree(status))
   const button = (view, label) => nodes(view).find(n => text(n) === label && n.type?.name === 'Button')
-  const open = button(main(), '原神角色')
+  const open = button(main(), '原神')
   assert.ok(open, 'roster tab')
   open.props.onClick()
   const roster = () => {
@@ -308,6 +484,7 @@ test('Genshin: manual sync, local filters, same-profile stale data and account i
   assert.match(text(roster()), /世界树/)
   change('原神区服', second.uid)
   await sync()
+  button(roster(), '角色').props.onClick()
   assert.deepEqual(writes(h)[1].body, { accountRevision: rev1, uid: second.uid, region: second.region })
   assert.match(text(roster()), /琴.*0 命.*好感 5/)
   change('搜索角色', '琴')
@@ -324,10 +501,12 @@ test('Genshin: manual sync, local filters, same-profile stale data and account i
   assert.match(text(roster()), /战绩不可见.*上次同步.*可莉/)
   button(main(), '每日签到').props.onClick()
   assert.ok(launch(main(), h))
-  button(main(), '原神角色').props.onClick()
+  button(main(), '原神').props.onClick()
   assert.match(text(roster()), /可莉/)
   change('原神区服', profile.uid)
   assert.doesNotMatch(text(roster()), /可莉|验证/)
+  change('原神区服', second.uid)
+  assert.match(text(roster()), /可莉/)
   status.accountRevision = rev2
   assert.doesNotMatch(text(roster()), /500000002/)
 })
@@ -338,7 +517,7 @@ test('Genshin: show why sync is disabled and offer SMS login if only the record 
   status.login.hasStoken = true
   const h = harness({ respond: ({ method }) => method === 'GET' ? status : { ok: false, error: { code: 'login' } } })
   const main = () => h.render('section', () => h.tree(status))
-  nodes(main()).find(n => n.type?.name === 'Button' && text(n) === '原神角色').props.onClick()
+  nodes(main()).find(n => n.type?.name === 'Button' && text(n) === '原神').props.onClick()
   function roster() {
     const entry = nodes(main()).find(n => n.type?.name === 'GenshinRoster')
     return h.render(entry.props.key, () => entry.type(entry.props))
@@ -356,7 +535,7 @@ test('Genshin: switching views during a pending save keeps failure feedback visi
   const h = harness({ respond: ({ method }) => method === 'GET' ? status : { ok: false, error: { code: 'config-conflict' } } })
   const main = () => h.render('section', () => h.tree(status))
   communityCheckbox(main(), h).props.onChange({ target: { checked: false } })
-  nodes(main()).find(n => n.type?.name === 'Button' && text(n) === '原神角色').props.onClick()
+  nodes(main()).find(n => n.type?.name === 'Button' && text(n) === '原神').props.onClick()
   await h.tickSave()
   assert.ok(text(main()).includes(h.t('saveConflict')))
 })
@@ -371,8 +550,10 @@ test('Genshin: logout unmounts old roster even when status refresh is offline', 
   const main = () => h.render('section', () => h.tree(before))
   const press = key => nodes(main()).find(n => n.type?.name === 'Button' && text(n) === h.t(key)).props.onClick()
   press('deleteLogin')
+  assert.match(text(main()), /所有区服的本地祈愿记录/)
   press('deleteConfirm')
   await new Promise(resolve => setImmediate(resolve))
+  assert.deepEqual(h.requests.find(r => r.path.endsWith('/logout')).body, { accountRevision: rev1 })
   press('rosterTab')
   assert.equal(nodes(main()).some(n => n.type?.name === 'GenshinRoster'), false)
   assert.match(text(main()), /请先登录米游社/)
@@ -397,9 +578,10 @@ test('Genshin: signed out users see a localized login prompt without a request',
   const h = harness({ locale: 'en' }), status = fixture()
   status.login = { state: 'anonymous' }
   const main = () => h.render('section', () => h.tree(status))
-  const open = nodes(main()).find(n => n.type?.name === 'Button' && text(n) === 'Genshin characters')
+  const open = nodes(main()).find(n => n.type?.name === 'Button' && text(n) === 'Genshin Impact')
   assert.ok(open)
   open.props.onClick()
+  assert.match(text(main()), /Overview.*Characters.*Weapons.*Artifacts.*Wishes/)
   assert.match(text(main()), /[Ss]ign in.*characters/)
   assert.equal(h.requests.length, 0)
 })
