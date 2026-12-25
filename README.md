@@ -1,8 +1,8 @@
-# 米游社签到 · DSH 插件
+# MiHoYo Journal · DSH 插件
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-在 DeepSeek Harness（DSH）侧栏为国服游戏和大别野（米游币）签到。支持中国大陆 `+86` 短信登录，一个面板配置手动及定时签到。运行时使用 Node.js 22 或更高版本，无第三方运行时依赖。
+在 DeepSeek Harness（DSH）侧栏管理国服游戏与大别野（米游币）签到，查看原神角色、装备和祈愿记录。支持中国大陆 `+86` 短信登录，可手动或定时签到。运行时使用 Node.js 22 或更高版本，无第三方运行时依赖。
 
 ## 功能
 
@@ -16,7 +16,7 @@
 
 1. 准备包含本 README 所述功能的源码目录。旧标签可能仍是扫码版，请核对所选版本。
 2. 在 DSH 的「插件」中选择添加本地插件，指向包含 `package.json` 的项目根目录。
-3. 启用 `@local/dsh-mys-checkin`。按 DSH 提示重载或重启，然后打开侧栏的「米游社签到」。
+3. 启用 `@local/dsh-mys-checkin`。按 DSH 提示重载或重启，然后打开侧栏的「MiHoYo Journal」。
 
 ## 使用
 

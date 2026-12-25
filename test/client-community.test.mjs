@@ -1362,6 +1362,16 @@ test('proof processing never presents a historical acceptance as the current out
 })
 
 
+test('MiHoYo Journal uses the same name in the sidebar, page heading and prompts in both languages', () => {
+  for (const locale of ['zh', 'en']) {
+    const h = harness({ locale })
+    assert.equal(h.t('panel'), 'MiHoYo Journal')
+    assert.equal(text(nodes(h.tree(fixture())).find(node => node.type === 'h1')).trim(), 'MiHoYo Journal')
+    assert.match(h.t('badgeOpen'), /MiHoYo Journal/)
+    assert.match(h.t('communityVerifyBadge'), /MiHoYo Journal/)
+  }
+})
+
 test('a pending community challenge is discoverable outside the check-in panel', async () => {
   const h = harness({ respond: (req) => {
     assert.equal(req.query, '?purpose=attention')
@@ -1369,5 +1379,5 @@ test('a pending community challenge is discoverable outside the check-in panel',
   } })
   assert.equal(h.badge(), null)
   await h.tickBadge()
-  assert.match(text(h.badge()), /大别野.*侧栏.*米游社签到/)
+  assert.match(text(h.badge()), /大别野.*侧栏.*MiHoYo Journal/)
 })

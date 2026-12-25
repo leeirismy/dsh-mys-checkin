@@ -2,7 +2,7 @@
   "name": "@local/dsh-mys-checkin",
   "version": "0.3.0",
   "private": true,
-  "description": "米游社每日签到（DSH 侧边栏）：短信登录、官方人工验证、游戏与大别野统一签到、随机时间窗口与失败提示。",
+  "description": "MiHoYo Journal（DSH 侧栏）：支持米游社短信登录、游戏与大别野定时签到，查看原神角色、装备和祈愿记录。",
   "type": "module",
   "main": "index.js",
   "exports": {

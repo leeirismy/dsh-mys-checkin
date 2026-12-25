@@ -1,5 +1,5 @@
 /**
- * Browser half of the 米游社 check-in plugin.
+ * Browser half of MiHoYo Journal.
  *
  * Registers the 米游社 sidebar panel and uses owner-only Host routes.
  * Long-term credentials never cross this boundary.
@@ -12,6 +12,7 @@ window.__ModuleLoader__.load({
     const { useState, useEffect, useRef, useCallback } = React
 
     const PLUGIN_ID = '@local/dsh-mys-checkin'
+    const APP_NAME = 'MiHoYo Journal'
     const NS = 'mys-checkin'
 
     const CSS = `
@@ -286,7 +287,7 @@ window.__ModuleLoader__.load({
       communityVerifyExpired: '本轮验证已过期，未继续签到。',
       communityVerifyInvalidated: '签到设置已变更，本轮验证已作废。',
       communityVerifyRejected: '本轮验证未通过，请在米游社 App 处理。',
-      communityVerifyBadge: '大别野需要人工验证，请打开侧栏「米游社签到」。',
+      communityVerifyBadge: `大别野需要人工验证，请打开侧栏「${APP_NAME}」。`,
       communityVerifyCancel: '取消验证',
       communityVerifyReload: '重新加载验证',
       communityVerifyWidgetFailed: '未能打开验证。可重新加载，或到米游社 App 处理。',
@@ -314,7 +315,7 @@ window.__ModuleLoader__.load({
       communityOutcomeSkipped: "未执行",
       outcomeSkipped: "未执行",
       nav: '米游社',
-      title: '米游社签到',
+      title: APP_NAME,
       intro: '在同一处选择游戏与大别野签到项目，手动和定时按已保存的项目执行。登录凭据只保存在本机。',
       account: '账号',
       accountDetails: '账号详情与诊断',
@@ -442,9 +443,9 @@ window.__ModuleLoader__.load({
       badgeCaptcha: '米游社：需要人机验证，今日签到已停止',
       badgeRun: '米游社：自动签到失败',
       badgeDismiss: '忽略本次提示',
-      badgeOpen: '在左侧栏「米游社签到」中处理',
-      panel: '米游社签到',
-      taskPanelTitle: '米游社签到',
+      badgeOpen: `在左侧栏「${APP_NAME}」中处理`,
+      panel: APP_NAME,
+      taskPanelTitle: APP_NAME,
       checkinTab: '每日签到', rosterTab: '原神', rosterSync: '同步角色', rosterBusy: '同步中…',
       gsUpdate: '更新角色', gsUpdateDetails: '更新详情', gsLocal: '本地记录', gsRestore: '正在读取本地角色记录…',
       gsUnsaved: '本次更新未保存，刷新或重启后将丢失。请检查本地档案、磁盘空间和目录权限。',
@@ -587,7 +588,7 @@ window.__ModuleLoader__.load({
       communityVerifyExpired: 'Verification expired. Check-in did not resume.',
       communityVerifyInvalidated: 'Settings changed. This verification is no longer valid.',
       communityVerifyRejected: 'Verification was not accepted. Use the Miyoushe App.',
-      communityVerifyBadge: 'Dabieye needs manual verification. Open Miyoushe Check-in in the sidebar.',
+      communityVerifyBadge: `Dabieye needs manual verification. Open ${APP_NAME} in the sidebar.`,
       communityVerifyCancel: 'Cancel verification',
       communityVerifyReload: 'Reload verification',
       communityVerifyWidgetFailed: 'Could not open verification. Reload it or use the Miyoushe App.',
@@ -615,7 +616,7 @@ window.__ModuleLoader__.load({
       communityOutcomeSkipped: "Not executed",
       outcomeSkipped: "Not executed",
       nav: 'miHoYo',
-      title: 'miHoYo check-in',
+      title: APP_NAME,
       intro: 'Choose games and Dabieye in one place. Manual and scheduled check-ins use your saved selection. Credentials stay on this device.',
       account: 'Account',
       accountDetails: 'Account details and diagnostics',
@@ -743,9 +744,9 @@ window.__ModuleLoader__.load({
       badgeCaptcha: 'miHoYo: human verification required',
       badgeRun: 'miHoYo: automatic check-in failed',
       badgeDismiss: 'Dismiss this notice',
-      badgeOpen: 'Resolve it in the sidebar panel “miHoYo check-in”',
-      panel: 'miHoYo check-in',
-      taskPanelTitle: 'miHoYo check-in',
+      badgeOpen: `Resolve it in the sidebar panel “${APP_NAME}”`,
+      panel: APP_NAME,
+      taskPanelTitle: APP_NAME,
       checkinTab: 'Daily check-in', rosterTab: 'Genshin Impact', rosterSync: 'Sync characters', rosterBusy: 'Syncing…',
       gsUpdate: 'Update characters', gsUpdateDetails: 'Update details', gsLocal: 'Local snapshot', gsRestore: 'Reading saved characters…',
       gsUnsaved: 'Update not saved. Refreshing or restarting will discard it. Check the archive, disk space and folder permissions.',
