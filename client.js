@@ -446,26 +446,30 @@ window.__ModuleLoader__.load({
       panel: '米游社签到',
       taskPanelTitle: '米游社签到',
       checkinTab: '每日签到', rosterTab: '原神', rosterSync: '同步角色', rosterBusy: '同步中…',
+      gsUpdate: '更新角色', gsUpdateDetails: '更新详情', gsLocal: '本地记录', gsRestore: '正在读取本地角色记录…',
+      gsRefreshHint: '查看无需重新同步。要更新详情，请先点击「更新角色」。', gsStorage: '无法读写本地角色记录，请检查文件和目录权限。',
+      gsRound: '本轮已读取 {n} / {total}，尚未保存', gsSaving: '正在保存详情…', gsRetained: '本轮详情不完整，已保留上次保存的装备。',
+      gsRemaining: '已退出登录，但本地角色和装备记录清理失败。请检查目录权限。',
       gsOverview: '概览', gsCharacters: '角色', gsWeapons: '武器', gsArtifacts: '圣遗物', gsWishes: '祈愿',
       gsAdventure: '冒险等级 {level}', gsElements: '元素分布', gsLevels: '等级分布', gsOwned: '已拥有角色', gsFive: '五星角色', gsFour: '四星角色',
       gsRarity: '按星级筛选', gsAllStars: '全部星级', gsLevel: '按等级筛选', gsAllLevels: '全部等级', gsSort: '角色排序',
-      gsOrder: '默认顺序', gsByLevel: '等级优先', gsByStar: '星级优先', gsByFriend: '好感优先', gsStep: '先同步角色查看概览，再同步详情查看天赋和已装备物品。',
+      gsOrder: '默认顺序', gsByLevel: '等级优先', gsByStar: '星级优先', gsByFriend: '好感优先', gsStep: '首次同步角色后，点击「更新详情」读取天赋和装备。保存后重启可直接查看。',
       gsCommunity: '大别野签到等待人工验证，请切回「每日签到」。',
       gsNoMatch: '没有匹配的记录，请调整筛选条件。', gsUnreported: '接口未提供 {n} 名角色的相关数据。', gsNoGear: '未装备',
       gsVerifyTitle: '原神详情同步需要人工验证', gsVerifyDetail: '请亲自完成验证。通过后仅恢复本批详情；后续批次需点击「继续同步」。',
       gsSync: '同步详情', gsContinue: '继续同步', gsStop: '停止', gsStopped: '已停止。若要重新读取详情，请先同步角色。', gsStale: '列表已更新或过期，请先重新同步角色。',
       gsProgress: '详情 {n} / {total}', gsPrevious: '上次详情', gsPartial: '详情不完整，仅展示已读到的装备。', gsEditing: '正在同步详情…', gsMissing: '接口未提供',
-      gsGearHint: '仅统计已同步角色的已装备物品，不含背包。', gsGearEmpty: '已读取的详情中没有这类装备。', gsDetailHint: '点击「同步详情」读取天赋和已装备物品。',
+      gsGearHint: '仅统计已同步角色的已装备物品，不含背包。', gsGearEmpty: '已读取的详情中没有这类装备。', gsDetailHint: '点击「更新详情」读取天赋和已装备物品。',
       gsBack: '返回列表', gsTalent: '天赋 · 普攻 / 战技 / 爆发', gsOwner: '装备者：{name}', gsRefine: '精炼 {n}', gsType: '武器类型', gsWeaponQuery: '搜索武器',
       gsSet: '套装', gsSlot: '部位', gsMain: '主属性', gsAny: '全部', gsUnknown: '未知',
       gsPos1: '生之花', gsPos2: '死之羽', gsPos3: '时之沙', gsPos4: '空之杯', gsPos5: '理之冠',
       gsType1: '单手剑', gsType10: '法器', gsType11: '双手剑', gsType12: '弓', gsType13: '长柄武器',
       wishLocal: '本地祈愿档案', wishFile: '选择 UIGF v4.0–4.2 文件', wishHelp: '仅导入当前 UID，最多 10 MiB。记录保存在本机，退出登录会清除。',
-      wishFirst: '可直接查看本地档案。首次导入或更新前，请先同步对应区服的角色。', wishEmpty: '此区服暂无导入记录。',
+      wishChoose: '选择本地档案', wishFirst: '可直接查看本地档案。首次导入或更新前，请先同步对应区服的角色。', wishEmpty: '此区服暂无导入记录。',
       wishInvalid: '请检查 UIGF 版本、记录格式及当前 UID。', wishSize: '文件不能超过 10 MiB。', wishLimit: '本机祈愿归档超过 32 MiB，未保存。',
       wishPreview: '新增 {added} · 重复 {duplicates} · 冲突 {conflicts}。冲突保留原记录。', wishConfirm: '确认导入', wishCancel: '取消', wishSaved: '祈愿记录已保存。',
       wishStorage: '无法读写本地祈愿档案，请检查文件权限与空间。', wishExpired: '预览已失效，请重新选择文件。', wishClear: '清除此区服', wishSure: '确认清除', wishErased: '已清除此区服的祈愿记录。',
-      wishWarn: '删除登录也会清除此账号所有区服的本地祈愿记录。', wishRemaining: '已退出登录，但本地祈愿档案清理失败。请检查目录权限。',
+      wishWarn: '删除登录也会清除此账号所有区服的本地角色、装备及祈愿记录。', wishRemaining: '已退出登录，但本地祈愿档案清理失败。请检查目录权限。',
       wishScope: '仅统计导入记录 · UTC+8', wishUnknown: '有 {n} 条记录缺少星级，星级统计不完整。', wishLatest: '最近五星', wishTotal: '总抽数', wishPool: '祈愿类型',
       wish100: '新手祈愿', wish200: '常驻祈愿', wish301: '角色活动祈愿', wish302: '武器活动祈愿', wish500: '集录祈愿', wishPrev: '上一页', wishNext: '下一页', wishLoading: '正在读取本地档案…',
       rosterIntro: '手动读取当前账号的原神角色，不会触发签到。', rosterLogin: '请先登录米游社，再同步原神角色。',
@@ -742,26 +746,30 @@ window.__ModuleLoader__.load({
       panel: 'miHoYo check-in',
       taskPanelTitle: 'miHoYo check-in',
       checkinTab: 'Daily check-in', rosterTab: 'Genshin Impact', rosterSync: 'Sync characters', rosterBusy: 'Syncing…',
+      gsUpdate: 'Update characters', gsUpdateDetails: 'Update details', gsLocal: 'Local snapshot', gsRestore: 'Reading saved characters…',
+      gsRefreshHint: 'Browse saved data anytime. Select “Update characters” before updating details.', gsStorage: 'Cannot read or save characters. Check the archive and folder permissions.',
+      gsRound: 'Current update: {n} / {total} read, not saved yet', gsSaving: 'Saving details…', gsRetained: 'Incomplete update. Previous equipment was kept.',
+      gsRemaining: 'Signed out, but saved characters and equipment could not be deleted. Check folder permissions.',
       gsOverview: 'Overview', gsCharacters: 'Characters', gsWeapons: 'Weapons', gsArtifacts: 'Artifacts', gsWishes: 'Wishes',
       gsAdventure: 'Adventure Rank {level}', gsElements: 'Elements', gsLevels: 'Levels', gsOwned: 'Characters owned', gsFive: '5-star characters', gsFour: '4-star characters',
       gsRarity: 'Filter by rarity', gsAllStars: 'All rarities', gsLevel: 'Filter by level', gsAllLevels: 'All levels', gsSort: 'Sort characters',
-      gsOrder: 'Default order', gsByLevel: 'Highest level', gsByStar: 'Highest rarity', gsByFriend: 'Highest friendship', gsStep: 'Sync characters for the overview, then sync details for talents and equipped items.',
+      gsOrder: 'Default order', gsByLevel: 'Highest level', gsByStar: 'Highest rarity', gsByFriend: 'Highest friendship', gsStep: 'Sync characters, then select “Update details” to save talents and equipment for your next visit.',
       gsCommunity: 'Dabieye needs manual verification. Return to Daily check-in.',
       gsNoMatch: 'No matching records. Try another filter.', gsUnreported: 'Data not reported for {n} character(s).', gsNoGear: 'Not equipped',
       gsVerifyTitle: 'Verify to sync Genshin details', gsVerifyDetail: 'Complete verification yourself to resume this batch only. Select “Continue sync” for later batches.',
       gsSync: 'Sync details', gsContinue: 'Continue sync', gsStop: 'Stop', gsStopped: 'Stopped. Sync characters again before reading details.', gsStale: 'The list changed or expired. Sync characters again.',
       gsProgress: 'Details {n} / {total}', gsPrevious: 'Previous details', gsPartial: 'Partial data. Only known equipment is shown.', gsEditing: 'Syncing details…', gsMissing: 'Not reported',
-      gsGearHint: 'Only equipped items from synced characters, not your inventory.', gsGearEmpty: 'No such items in the loaded details.', gsDetailHint: 'Use “Sync details” to read talents and equipped items.',
+      gsGearHint: 'Only equipped items from synced characters, not your inventory.', gsGearEmpty: 'No such items in the loaded details.', gsDetailHint: 'Use “Update details” to read talents and equipped items.',
       gsBack: 'Back to list', gsTalent: 'Talents · Normal / Skill / Burst', gsOwner: 'Equipped by {name}', gsRefine: 'Refinement {n}', gsType: 'Weapon type', gsWeaponQuery: 'Search weapons',
       gsSet: 'Set', gsSlot: 'Slot', gsMain: 'Main stat', gsAny: 'All', gsUnknown: 'Unknown',
       gsPos1: 'Flower', gsPos2: 'Plume', gsPos3: 'Sands', gsPos4: 'Goblet', gsPos5: 'Circlet',
       gsType1: 'Sword', gsType10: 'Catalyst', gsType11: 'Claymore', gsType12: 'Bow', gsType13: 'Polearm',
       wishLocal: 'Local wish archive', wishFile: 'Select a UIGF v4.0–4.2 file', wishHelp: 'Only the selected UID is imported. Max 10 MiB. Stored locally until sign-out.',
-      wishFirst: 'Saved wishes are available offline. Sync characters for this server before importing.', wishEmpty: 'No wishes imported on this server.',
+      wishChoose: 'Choose local archive', wishFirst: 'Saved wishes are available offline. Sync characters for this server before importing.', wishEmpty: 'No wishes imported on this server.',
       wishInvalid: 'Check the UIGF version, records and selected UID.', wishSize: 'Files must be 10 MiB or smaller.', wishLimit: 'Local archive would exceed 32 MiB. Not saved.',
       wishPreview: '{added} new · {duplicates} duplicates · {conflicts} conflicts. Existing records are kept.', wishConfirm: 'Confirm import', wishCancel: 'Cancel', wishSaved: 'Wishes saved.',
       wishStorage: 'Cannot access the local archive. Check disk space and permissions.', wishExpired: 'Preview expired. Choose the file again.', wishClear: 'Clear server', wishSure: 'Confirm deletion', wishErased: 'Wishes cleared for this server.',
-      wishWarn: 'Deleting this login also deletes all local wish records for this account.', wishRemaining: 'Signed out, but local wishes could not be deleted. Check folder permissions.',
+      wishWarn: 'Deleting this login also deletes all saved characters, equipment and wishes for this account.', wishRemaining: 'Signed out, but local wishes could not be deleted. Check folder permissions.',
       wishScope: 'Imported records only · UTC+8', wishUnknown: '{n} records have no rarity. Star totals are incomplete.', wishLatest: 'Latest 5-star', wishTotal: 'Total wishes', wishPool: 'Wish type',
       wish100: 'Beginners’', wish200: 'Standard', wish301: 'Character event', wish302: 'Weapon event', wish500: 'Chronicled', wishPrev: 'Previous', wishNext: 'Next', wishLoading: 'Reading local archive…',
       rosterIntro: 'Read characters for this account on demand. This does not run check-in.', rosterLogin: 'Sign in to miHoYo to sync your characters.',
@@ -875,6 +883,7 @@ window.__ModuleLoader__.load({
       const body = await requestJson(path, init)
       if (body !== null && typeof body === 'object' && body.ok === false) {
         const error = Object.assign(new Error(body.error?.message ?? 'request failed'), { code: body.error?.code })
+        if (path === 'genshin/characters' && Array.isArray(body.error?.bound)) error.bound = body.error.bound
         const retcode = body.error?.retcode
         if (path === 'genshin/captcha' && error.code === 'verification-failed' && Number.isSafeInteger(retcode) && Math.abs(retcode) <= 99999) error.retcode = retcode
         throw error
@@ -1843,20 +1852,23 @@ window.__ModuleLoader__.load({
       const [feedback, setFeedback] = useState(null)
       const sequence = useRef(0)
       const call = (action, args) => postJson('genshin/wishes', { accountRevision, action, ...args })
-      const target = bound ?? selected
+      const target = selected ?? bound
       const profileKey = p => [p.region, p.uid].join(':')
+      const canImport = snapshot?.rosterId && target && profileKey(target) === profileKey(snapshot.profile)
       function fail(error) {
         setFeedback(wishErrors[error?.code] ?? rosterErrors[error?.code] ?? (error?.name === 'TypeError' ? 'rosterNetwork' : 'wishInvalid'))
       }
-      async function load(profile, next, message = null) {
+      async function load(profile, next, message = null, listArchives = false) {
         const run = ++sequence.current
         setClearing(false); setBusy(true); setFeedback(message); setPreview(null); setView(null)
         try {
-          if (!profile) {
+          if (!profile || listArchives) {
             const result = await call('list')
             if (run !== sequence.current) return
-            setProfiles(result.profiles)
-            profile = result.profiles[0]
+            const options = result.profiles.filter(p => !bound || profileKey(p) !== profileKey(bound))
+            if (bound) options.unshift(bound)
+            setProfiles(options)
+            profile ??= options[0]
           }
           setSelected(profile ?? null)
           setFilter(next)
@@ -1875,7 +1887,7 @@ window.__ModuleLoader__.load({
       async function chooseFile(event) {
         const file = event.target.files?.[0]
         event.target.value = ''
-        if (!file || !snapshot?.rosterId || busy || locked) return
+        if (!file || !canImport || busy || locked) return
         setPreview(null); setClearing(false); setFeedback(null)
         if (file.size > 10 * 1024 * 1024) return setFeedback('wishSize')
         const run = ++sequence.current
@@ -1896,13 +1908,13 @@ window.__ModuleLoader__.load({
       }
 
       async function save(clear) {
-        if (locked || busy || !target || (clear ? !clearing : !preview)) return
+        if (locked || busy || !target || (clear ? !clearing : !preview || !canImport)) return
         const run = ++sequence.current
         setBusy(true); setFeedback(null); setPreview(null); setClearing(false)
         try {
           if (clear) await call('clear', { uid: target.uid, region: target.region })
           else await call('import', { rosterId: snapshot.rosterId, previewId: preview.previewId })
-          if (run === sequence.current) await load(clear && !bound ? null : target, { page: 0 }, clear ? 'wishErased' : 'wishSaved')
+          if (run === sequence.current) await load(clear ? bound : target, { page: 0 }, clear ? 'wishErased' : 'wishSaved', clear && profiles.length > 0)
         } catch (error) { if (run === sequence.current) fail(error) }
         finally { if (run === sequence.current) setBusy(false) }
       }
@@ -1916,9 +1928,10 @@ window.__ModuleLoader__.load({
       const change = patch => void load(target, { ...filter, page: 0, ...patch })
       return h('div', { className: 'mys-wishes' },
         h('div', { className: 'mys-plan-head' }, h('h2', null, t('wishLocal')),
-          !bound && profiles.length && target ? gameSelect(t('wishLocal'), profileKey(target), profiles.map(p => [profileKey(p), `${p.region} · UID ${p.uid}`]),
-            id => load(profiles.find(p => profileKey(p) === id), { page: 0 })) : null),
-        snapshot?.rosterId ? h('div', { className: 'mys-gs-block' },
+          profiles.length && target ? gameSelect(t('wishLocal'), profileKey(target), profiles.map(p => [profileKey(p), `${p.region} · UID ${p.uid}`]),
+            id => !inactive && load(profiles.find(p => profileKey(p) === id), { page: 0 }))
+            : bound ? h(Button, { size: 'sm', disabled: inactive, onClick: () => load(bound, filter, null, true) }, t('wishChoose')) : null),
+        canImport ? h('div', { className: 'mys-gs-block' },
           h('label', { className: 'mys-plan-head' }, t('wishFile'), h('input', { type: 'file', accept: '.json,application/json', disabled: inactive, onChange: chooseFile })),
           h('span', { className: 'mys-card-desc' }, t('wishHelp'))) : h('div', { className: 'mys-card-desc' }, t('wishFirst')),
         preview ? h('div', { className: 'mys-gs-block' }, fill(t('wishPreview'), preview.counts), h('div', { className: 'mys-roster-tools' },
@@ -1945,6 +1958,7 @@ window.__ModuleLoader__.load({
     }
 
     const rosterErrors = {
+      'roster-storage': 'gsStorage',
       'roster-stale': 'gsStale',
       verification: 'rosterVerify', login: 'rosterExpired', 'no-role': 'rosterNoRole',
       'binding-verification': 'rosterBindingVerify', 'widget-unavailable': 'rosterUnavailable',
@@ -1954,6 +1968,11 @@ window.__ModuleLoader__.load({
       'challenge-used': 'rosterUsed', 'challenge-replaced': 'rosterReplaced', 'challenge-cancelled': 'rosterCancelled',
       'account-changed': 'rosterChanged', unbound: 'rosterChanged', private: 'rosterPrivate',
       network: 'rosterNetwork', busy: 'rosterWait',
+    }
+
+    function savedRoster({ profile, characters, syncedAt, details, detailTime, previous }) {
+      return { profile, characters, syncedAt, detailTime, previous,
+        details: detailTime ? new Map(details.map(d => [d.id, d])) : null }
     }
 
     function GenshinRoster({ t, visible, accountRevision, refresh, running, startLogin }) {
@@ -1986,6 +2005,25 @@ window.__ModuleLoader__.load({
       const [widgetFailed, setWidgetFailed] = useState(false)
       const activeId = useRef(null)
       const submitting = useRef(false)
+      const restored = useRef(false)
+      const [restoring, setRestoring] = useState(false)
+      useEffect(function restoreSnapshots() {
+        if (!visible || restored.current) return
+        let cancelled = false
+        setRestoring(true)
+        void postJson('genshin/snapshots', { accountRevision, action: 'read' }).then(result => {
+          if (cancelled || restored.current) return
+          if (result?.ok !== true || result.accountRevision !== accountRevision) throw new Error()
+          const loaded = result.snapshots.map(savedRoster)
+          snapshots.current = new Map(loaded.map(s => [s.profile.uid, s]))
+          setProfiles(result.profiles)
+          choose(loaded[0]?.profile.uid ?? (result.profiles.length === 1 ? result.profiles[0].uid : ''))
+          restored.current = true
+        }).catch(error => {
+          if (!cancelled && !restored.current) setIssue(rosterErrors[error?.code] ?? 'gsStorage')
+        }).finally(() => { if (!cancelled) setRestoring(false) })
+        return () => { cancelled = true }
+      }, [visible, accountRevision])
       function expire(id) {
         if (activeId.current !== id) return
         activeId.current = null
@@ -2025,6 +2063,8 @@ window.__ModuleLoader__.load({
       async function sync() {
         const selected = profiles.find(p => p.uid === uid)
         if (submitting.current || activeId.current || busy || challenge || running || (profiles.length && !selected)) return
+        restored.current = true
+        setRestoring(false)
         return submit('genshin/characters', selected ? { uid: selected.uid, region: selected.region } : {})
       }
 
@@ -2051,11 +2091,22 @@ window.__ModuleLoader__.load({
       }
 
       function failed(error) {
-        if (['account-changed', 'unbound', 'no-role'].includes(error?.code)) {
+        if (error?.code === 'roster-stale' && snapshot) {
+          remember({ ...snapshot, rosterId: null, cursor: null, pending: null, more: false })
+        }
+        if (error?.code === 'account-changed') {
           snapshots.current.clear()
           choose('')
           setProfiles([])
           void refresh()
+        } else if (error?.bound) {
+          // A record failure alone is not proof that a server was unbound.
+          const remaining = profiles.filter(p => error.bound.some(b => b.uid === p.uid && b.region === p.region))
+          for (const id of snapshots.current.keys()) {
+            if (!remaining.some(p => p.uid === id)) snapshots.current.delete(id)
+          }
+          setProfiles(remaining)
+          if (uid && !remaining.some(p => p.uid === uid)) choose(snapshots.current.keys().next().value ?? remaining[0]?.uid ?? '')
         }
         setIssue(rosterErrors[error?.code] ?? (error?.name === 'TypeError' ? 'rosterNetwork' : 'rosterFailed'), error?.retcode)
       }
@@ -2066,7 +2117,7 @@ window.__ModuleLoader__.load({
         submitting.current = false
         setBusy(false)
         // The in-flight cursor may have been consumed. Never replay it.
-        remember({ ...snapshots.current.get(uid), cursor: null })
+        remember({ ...snapshots.current.get(uid), cursor: null, more: false, pending: null })
         setIssue('gsStopped')
       }
 
@@ -2092,14 +2143,28 @@ window.__ModuleLoader__.load({
               return acceptChallenge(result.challenge, true)
             }
             if (!Array.isArray(result.details) || !validRevision(result.cursor) || typeof result.done !== 'boolean') throw new Error()
-            const details = new Map(current.more ? current.details : [])
-            for (const item of result.details) details.set(item.id, item)
-            current = { ...current, cursor: result.cursor, details, more: !result.done, detailTime: result.syncedAt, previous: false }
+            if (result.done) {
+              setBusy('finish')
+              const { rosterId } = current, { cursor } = result
+              const saved = await postJson('genshin/snapshots', { accountRevision, action: 'finish', rosterId, cursor })
+              if (detailRun.current !== run) return
+              if (saved?.ok !== true || saved.accountRevision !== accountRevision || saved.snapshot?.profile.uid !== uid
+                || saved.snapshot.profile.region !== current.profile.region) throw new Error()
+              remember({ ...savedRoster(saved.snapshot), rosterId, cursor })
+              if (saved.retained) setIssue('gsRetained')
+              return
+            }
+            const pending = new Map(current.pending ?? [])
+            for (const item of result.details) pending.set(item.id, item)
+            current = { ...current, cursor: result.cursor, pending, more: true }
             remember(current)
-            if (result.done || proof || result.partial) return
+            if (proof || result.partial) return
           }
         } catch (error) {
-          if (detailRun.current === run) failed(error)
+          if (detailRun.current === run) {
+            if (error?.code === 'roster-storage') remember({ ...current, more: false, pending: null, cursor: null })
+            failed(error)
+          }
         } finally {
           if (detailRun.current === run) { detailRun.current = null; submitting.current = false; setBusy(false) }
         }
@@ -2129,14 +2194,7 @@ window.__ModuleLoader__.load({
             return acceptChallenge(result.challenge)
           }
           if (!Array.isArray(result.characters)) throw new Error()
-          const old = snapshots.current.get(result.profile.uid)
-          if (old?.details) {
-            const ids = new Set(result.characters.map(c => c.id))
-            result.details = new Map([...old.details].filter(([id]) => ids.has(id)))
-            result.detailTime = old.detailTime
-            result.previous = true
-          }
-          remember(result)
+          remember({ ...savedRoster(result), rosterId: result.rosterId, cursor: result.cursor })
         } catch (error) {
           failed(error)
         } finally { submitting.current = false; setBusy(false) }
@@ -2151,7 +2209,7 @@ window.__ModuleLoader__.load({
       const stat = (key, n) => n == null ? null : fill(t(key), { n })
       const locked = Boolean(busy || challenge)
       const hero = shown.find(c => c.id === focus)
-      const details = snapshot?.details
+      const details = snapshot?.details ?? snapshot?.pending
       const openHero = id => { resetFilters(); setFocus(id); setPage('gsCharacters') }
       return h('section', { className: 'mys-page-section mys-gs', 'aria-label': t('rosterTab'), 'aria-busy': Boolean(busy) },
         h('div', { ref: navigation }, gameNav(t, page, setPage)),
@@ -2162,9 +2220,12 @@ window.__ModuleLoader__.load({
             profiles.map(p => h('option', { key: p.uid, value: p.uid }, label(p)))))
           : h('div', { className: 'mys-card-desc' }, profiles.length ? label(profiles[0]) : t('rosterIntro')),
         h('div', { className: 'mys-roster-tools' },
-          h(Button, { variant: snapshot ? 'outline' : 'primary', onClick: sync, disabled: locked || running || (profiles.length > 1 && !uid) }, t(busy === 'sync' ? 'rosterBusy' : 'rosterSync')),
+          h(Button, { variant: snapshot?.cursor ? 'outline' : 'primary', onClick: sync, disabled: locked || running || (profiles.length > 1 && !uid) }, t(busy === 'sync' ? 'rosterBusy' : snapshot ? 'gsUpdate' : 'rosterSync')),
           busy === 'details' ? h(Button, { onClick: stopDetails }, t('gsStop')) :
-            h(Button, { variant: snapshot ? 'primary' : 'outline', onClick: () => loadDetails(), disabled: locked || running || !snapshot?.cursor }, t(snapshot?.more ? 'gsContinue' : 'gsSync')))),
+            h(Button, { variant: snapshot?.cursor ? 'primary' : 'outline', onClick: () => loadDetails(), disabled: locked || running || !snapshot?.cursor }, t(snapshot?.more ? 'gsContinue' : snapshot ? 'gsUpdateDetails' : 'gsSync')))),
+        restoring ? h('div', { role: 'status', className: 'mys-card-desc' }, t('gsRestore')) : null,
+        busy === 'finish' ? h('div', { role: 'status' }, t('gsSaving')) : null,
+        snapshot?.pending ? h('div', { role: 'status', className: 'mys-card-desc' }, fill(t('gsRound'), { n: snapshot.pending.size, total: characters.length })) : null,
         busy === 'details' ? h('div', { role: 'status' }, t('gsEditing')) : null,
         running && !locked ? h('div', { role: 'status', className: 'mys-card-desc' }, t('rosterWait')) : null,
         busy === 'solve' ? h('div', { role: 'status', className: 'mys-card-desc' }, t('rosterChecking')) : null,
@@ -2181,10 +2242,12 @@ window.__ModuleLoader__.load({
           h('span', null, t(issue.key), issue.retcode != null ? ` (retcode: ${issue.retcode})` : null),
           issue.key === 'rosterExpired' ? h(Button, { size: 'sm', onClick: startLogin }, t('relogin')) : null) : null,
         snapshot ? h('div', { className: 'mys-plan-head mys-card-desc', role: 'status' },
+          !snapshot.rosterId ? h('span', { className: 'mys-tag' }, t('gsLocal')) : null,
           fill(t('rosterTime'), { at: formatTime(snapshot.syncedAt) }),
-          characters.length ? h('span', null, snapshot.previous ? t('gsPrevious') + ' · ' : '', fill(t('gsProgress'), { n: details?.size ?? 0, total: characters.length }),
-            details ? ` · ${formatTime(snapshot.detailTime)}` : null) : null,
+          characters.length ? h('span', null, snapshot.previous ? t('gsPrevious') + ' · ' : '', fill(t('gsProgress'), { n: snapshot.details?.size ?? 0, total: characters.length }),
+            snapshot.detailTime ? ` · ${formatTime(snapshot.detailTime)}` : null) : null,
           page === 'gsCharacters' ? fill(t('rosterCount'), { shown: shown.length, total: characters.length }) : null) : null,
+        snapshot && !snapshot.cursor && characters.length > 0 ? h('div', { className: 'mys-card-desc' }, t('gsRefreshHint')) : null,
         details && details.size < characters.length ? h('div', { className: 'mys-card-desc' }, t('gsPartial')) : null,
         h(WishPanel, { key: snapshot?.rosterId ?? uid, visible: page === 'gsWishes', accountRevision, snapshot, bound: profiles.find(p => p.uid === uid), t, locked }),
         page === 'gsWishes' ? null : !snapshot ? h('div', { className: 'mys-gs-block' }, t('gsStep')) : !characters.length ? t('rosterEmpty') :
@@ -2215,7 +2278,7 @@ window.__ModuleLoader__.load({
       const [deleteRevision, setDeleteRevision] = useState(null)
       const [showRoster, setShowRoster] = useState(false)
       const [guestPage, setGuestPage] = useState('gsOverview')
-      const [cleanupWarning, setCleanupWarning] = useState(false)
+      const [cleanupWarnings, setCleanupWarnings] = useState([])
       const settingsRef = useRef(null)
       const accountRef = useRef(null)
       const panel = useCheckinPanel(__status)
@@ -2241,7 +2304,7 @@ window.__ModuleLoader__.load({
         try {
           const data = await postJson('logout', { accountRevision: deleteRevision })
           setVerifyInfo(null)
-          setCleanupWarning(Boolean(data?.wishesWarning))
+          setCleanupWarnings([data?.rosterWarning && 'gsRemaining', data?.wishesWarning && 'wishRemaining'].filter(Boolean))
           setNotice(t('loginDeleted'))
           accountConfirmed(data?.status)
         } catch (failure) {
@@ -2369,7 +2432,7 @@ window.__ModuleLoader__.load({
         error !== null ? h('div', { className: 'mys-banner', 'data-tone': 'error' }, fill(t('loadFailed'), { message: error })) : null,
         !showRoster && banner,
         notice !== null ? h('div', { className: 'mys-banner', 'data-tone': 'ok' }, notice) : null,
-        cleanupWarning ? h('div', { className: 'mys-banner', 'data-tone': 'warn', role: 'alert' }, t('wishRemaining')) : null,
+        cleanupWarnings.map(key => h('div', { key, className: 'mys-banner', 'data-tone': 'warn', role: 'alert' }, t(key))),
 
         showRoster && saveFeedback && saveFeedback !== 'saving' ? h('div', { className: 'mys-banner', role: 'status', 'data-tone': 'warn' },
           t(saveFeedback), h(Button, { size: 'sm', onClick: () => setShowRoster(false) }, t('checkinTab'))) : null,

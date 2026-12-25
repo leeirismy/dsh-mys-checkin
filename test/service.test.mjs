@@ -154,7 +154,9 @@ function rosterSetup(t) {
     return (await route.fetch(new Request('http://x' + url, { method: 'POST', headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ accountRevision: service.accountRevision, ...data }) }))).json()
   }
-  return { calls, service, sync, mock, answer, post, details: ({ rosterId, cursor }) => post('details', { rosterId, cursor }) }
+  const snapshots = (data = {}) => post('snapshots', { action: 'read', ...data })
+  const finish = ({ rosterId, cursor }) => snapshots({ action: 'finish', rosterId, cursor })
+  return { calls, service, sync, mock, answer, post, snapshots, finish, details: ({ rosterId, cursor }) => post('details', { rosterId, cursor }) }
 }
 
 test('roster: one binding read and one list read; no check-in writes, credentials, or arbitrary icon hosts', async t => {
@@ -396,6 +398,171 @@ const equip = id => ({ base: { id, weapon_type: 1 }, skills: [{ skill_type: 2, l
   relics: [{ pos: 2, set: { name: '角斗士' }, name: '羽毛', level: 20, rarity: 5,
     main_property: { property_type: 1, value: '311' }, sub_property_list: [{ property_type: 1, value: '5.8%' }] }] })
 const detailRows = ids => jsonResponse({ retcode: 0, data: { list: ids.map(equip), property_map: { 1: { name: '攻击力' } } } })
+
+const rosterFile = service => path.join(service.store.directory, 'roster-900000.json')
+const rosterRows = ids => jsonResponse({ retcode: 0, data: { list: ids.map(id => ({ ...avatar, id })) } })
+
+test('snapshots: restart restores without network or reusable credentials', async t => {
+  const { mock, calls, service, sync, details, finish, snapshots } = rosterSetup(t)
+  assert.deepEqual((await snapshots()).snapshots, [])
+  mock.roles = [{ ...sky, level: 58 }]
+  const ids = Array.from({ length: 21 }, (_, i) => i + 1)
+  mock.record = () => rosterRows(ids)
+  const list = await sync()
+  mock.record = () => detailRows(ids.slice(0, 20))
+  const first = await details(list)
+  assert.equal((await finish(first)).ok, false)
+  mock.record = () => detailRows([21])
+  const last = await details(first)
+  assert.equal((await finish(last)).ok, true)
+  assert.equal((await finish(last)).ok, false)
+  const file = rosterFile(service), text = fs.readFileSync(file, 'utf8')
+  assert.doesNotMatch(text, /private|test-login|must-not-send|rosterId|cursor|challenge|accountRevision|cookies/)
+  assert.doesNotMatch(JSON.stringify(service.statusPayload()), /试作斩岩|神里绫华/)
+  if (process.platform !== 'win32') assert.equal(fs.statSync(file).mode & 0o777, 0o600)
+  // An unnamed legacy login triggers an unrelated account-card lookup on boot.
+  service.store.setAuth({ ...service.state.auth, accountName: 'Offline fixture' })
+  const before = calls.length
+  service.dispose()
+  t.mock.method(Date, 'now', () => list.syncedAt + 1800001)
+  const ctx = createCtx(), again = new MysService(ctx, { enabled: false })
+  t.after(() => again.dispose())
+  async function query(path, data) {
+    const url = '/api/mys/genshin/' + path
+    return (await ctx.routes.get(url).fetch(new Request('http://x' + url, { method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ accountRevision: again.accountRevision, ...data }) }))).json()
+  }
+  const result = await query('snapshots', { action: 'read' })
+  assert.equal(result.accountRevision, again.accountRevision)
+  const restored = result.snapshots[0]
+  assert.deepEqual(restored.characters, list.characters)
+  assert.equal(restored.profile.level, 58)
+  assert.equal(restored.syncedAt, list.syncedAt)
+  assert.equal(restored.detailTime, last.syncedAt)
+  assert.equal(restored.details.length, 21)
+  assert.deepEqual(restored.details[20], last.details[0])
+  assert.equal(restored.cursor, undefined)
+  assert.equal((await query('details', { rosterId: list.rosterId, cursor: last.cursor })).ok, false)
+  assert.equal((await query('wishes', archive(list.rosterId))).ok, false)
+  assert.equal(calls.length, before)
+})
+
+test('snapshots: stopped or partial update retains prior details and manual refresh filters old equipment', async t => {
+  const { mock, sync, details, finish, snapshots } = rosterSetup(t)
+  const read = async () => (await snapshots()).snapshots[0]
+  mock.record = () => rosterRows([1, 2])
+  const list = await sync()
+  mock.record = () => detailRows([1, 2])
+  const last = await details(list)
+  assert.equal((await finish(last)).ok, true)
+  const prior = await read()
+  mock.record = () => detailRows([1])
+  const stopped = await details(last)
+  assert.deepEqual((await read()).details, prior.details)
+  const partial = await details(stopped)
+  assert.equal((await finish(stopped)).ok, false)
+  assert.equal((await finish(partial)).retained, true)
+  assert.deepEqual((await read()).details, prior.details)
+  mock.record = () => { throw new Error('offline') }
+  assert.equal((await details(partial)).ok, false)
+  assert.deepEqual(await read(), prior)
+  mock.record = () => rosterRows([2, 3])
+  await sync()
+  const current = await read()
+  assert.deepEqual(current.details, [prior.details[1]])
+  assert.equal(current.detailTime, prior.detailTime)
+  assert.equal(current.previous, true)
+})
+
+test('snapshots: isolation by owner and server, confirmed unbinding, stale requests and logout', async t => {
+  const { mock, sync, snapshots, service } = rosterSetup(t)
+  const auth = service.state.auth
+  mock.roles = [sky, tree]
+  await sync({ uid: sky.game_uid, region: sky.region })
+  mock.record = () => rosterRows([3])
+  await sync({ uid: tree.game_uid, region: tree.region })
+  const records = async () => (await snapshots()).snapshots.map(s => [s.profile.uid, s.characters[0].id])
+  assert.deepEqual(await records(), [[tree.game_uid, '3'], [sky.game_uid, String(avatar.id)]])
+  assert.equal((await snapshots({ uid: tree.game_uid })).ok, false)
+  service.store.setAuth({ ...auth, aid: '800000' })
+  assert.deepEqual(await records(), [])
+  service.store.setAuth(auth)
+  mock.roles = [sky]
+  const missing = await sync({ uid: tree.game_uid, region: tree.region })
+  assert.equal(missing.error.code, 'unbound')
+  assert.deepEqual(missing.error.bound, [{ uid: sky.game_uid, region: sky.region }])
+  assert.deepEqual(await records(), [[sky.game_uid, String(avatar.id)]])
+  const accountRevision = service.accountRevision
+  await signOut(service)
+  assert.equal(fs.existsSync(rosterFile(service)), false)
+  assert.equal((await snapshots({ accountRevision })).error.code, 'account-changed')
+})
+
+test('snapshots: archive failure is isolated from check-in, wishes and logout', async t => {
+  const { service, sync, snapshots, mock, post } = rosterSetup(t)
+  const list = await sync(), file = rosterFile(service)
+  const { previewId } = await post('wishes', archive(list.rosterId))
+  await post('wishes', { action: 'import', rosterId: list.rosterId, previewId })
+  const rename = t.mock.method(fs, 'renameSync', () => { throw new Error('secret path') })
+  mock.record = () => rosterRows([7])
+  const failure = await sync()
+  rename.mock.restore()
+  assert.equal(failure.error.code, 'roster-storage')
+  assert.doesNotMatch(JSON.stringify(failure), /secret path/)
+  assert.deepEqual((await snapshots()).snapshots[0].characters, list.characters)
+  const bad = JSON.parse(fs.readFileSync(file, 'utf8'))
+  bad.snapshots[0].characters[0].icon = 'https://invalid.example/private.png'
+  fs.writeFileSync(file, JSON.stringify(bad))
+  assert.equal((await snapshots()).error.code, 'roster-storage')
+  assert.equal((await sync()).error.code, 'roster-storage')
+  assert.equal(service.statusPayload().login.state, 'active')
+  const remove = fs.rmSync
+  const block = t.mock.method(fs, 'rmSync', (name, ...args) => { if (name === file) throw new Error('denied'); return remove(name, ...args) })
+  const result = await signOut(service)
+  block.mock.restore()
+  assert.equal(result.rosterWarning, true)
+  assert.equal(service.state.auth, null)
+  assert.equal(fs.existsSync(path.join(service.store.directory, 'wishes-900000.json')), false)
+})
+
+test('snapshots: failed final write, stale confirmation and changed login cannot replace saved gear', async t => {
+  const { service, sync, snapshots, mock, details, finish } = rosterSetup(t)
+  const list = await sync()
+  mock.record = () => detailRows([avatar.id])
+  const first = await details(list)
+  assert.equal((await finish(first)).retained, false)
+  const previous = await snapshots()
+  mock.record = () => jsonResponse({ retcode: 0, data: { list: [{ ...equip(avatar.id), weapon: { name: '新装备' } }] } })
+  const next = await details(first)
+  const rename = t.mock.method(fs, 'renameSync', () => { throw new Error('disk full') })
+  assert.equal((await finish(next)).error.code, 'roster-storage')
+  rename.mock.restore()
+  assert.deepEqual(await snapshots(), previous)
+  const last = await details(next)
+  const args = { action: 'finish', rosterId: last.rosterId, cursor: last.cursor }
+  assert.equal((await snapshots({ ...args, details: [] })).error.code, 'bad-request')
+  const auth = service.state.auth
+  service.store.setAuth({ ...auth, aid: '800000' })
+  assert.equal((await finish(last)).error.code, 'roster-stale')
+  service.store.setAuth(auth)
+  assert.deepEqual(await snapshots(), previous)
+  assert.equal((await finish(last)).ok, false)
+})
+
+test('snapshots: verified list and details save only normalized results, not the widget or proof', async t => {
+  const { mock, sync, answer, details, finish, service, snapshots } = rosterSetup(t)
+  mock.record = needWidget
+  const prompt = await sync()
+  mock.record = () => rosterRows([9])
+  const list = await answer(prompt.challenge)
+  mock.record = needWidget
+  const batch = await details(list)
+  mock.record = () => detailRows([9])
+  const result = await answer(batch.challenge)
+  assert.equal((await finish(result)).ok, true)
+  assert.equal((await snapshots()).snapshots[0].details[0].id, '9')
+  assert.doesNotMatch(fs.readFileSync(rosterFile(service), 'utf8'), /server-only|widget-id|user-validation|user-code|challenge/)
+})
 test('details: bounded batches are bound to the roster and cannot be replayed or redirected', async t => {
   const { calls, sync, mock, details, post, service } = rosterSetup(t)
   const ids = Array.from({ length: 21 }, (_, i) => i + 1)
@@ -552,6 +719,19 @@ test('roster: reject malformed, stale, overlapping and signed-out requests, disc
 const wishTarget = { uid: sky.game_uid, region: sky.region }
 const draw = { id: '9999999999999999998', item_id: '10000002', gacha_type: '400', uigf_gacha_type: '301', time: '2025-12-31 20:42:13', name: '神里绫华', rank_type: '5', extra: 'discard-secret' }
 const archive = (rosterId, list = [draw]) => ({ action: 'preview', rosterId, version: 'v4.2', entry: { uid: sky.game_uid, timezone: 0, list } })
+test('snapshots: an unexpired wish preview cannot extend roster authorization beyond 30 minutes', async t => {
+  const { sync, post, snapshots } = rosterSetup(t)
+  const { rosterId, syncedAt } = await sync()
+  let now = syncedAt + 29 * 60000
+  t.mock.method(Date, 'now', () => now)
+  const preview = await post('wishes', archive(rosterId))
+  assert.equal(preview.ok, true)
+  now += 60001
+  assert.equal((await post('wishes', { action: 'import', rosterId, previewId: preview.previewId })).ok, false)
+  assert.deepEqual((await post('wishes', { action: 'list' })).profiles, [])
+  assert.equal((await snapshots()).snapshots[0].syncedAt, syncedAt)
+})
+
 test('wishes: preview, confirm once, merge conflicts safely, isolate owners and preserve the archive after restart', async t => {
   const { sync, post, calls, service } = rosterSetup(t)
   const { rosterId } = await sync()
@@ -667,6 +847,7 @@ test('service wiring: routes, login, status', async (t) => {
     '/api/mys/genshin/captcha',
     '/api/mys/genshin/characters',
     '/api/mys/genshin/details',
+    '/api/mys/genshin/snapshots',
     '/api/mys/genshin/wishes',
     '/api/mys/login/cancel',
     '/api/mys/login/captcha-frame',

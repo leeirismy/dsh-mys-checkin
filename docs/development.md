@@ -27,6 +27,7 @@ node --check lib/service.js
 | [`lib/scheduler.js`](../lib/scheduler.js) / [`lib/run-policy.js`](../lib/run-policy.js) | 定时计划与范围完成规则 |
 | [`lib/store.js`](../lib/store.js) | 本地状态持久化与旧配置迁移 |
 | [`lib/genshin.js`](../lib/genshin.js) | 绑定区服、战绩只读请求与角色装备字段白名单 |
+| [`lib/roster-archive.js`](../lib/roster-archive.js) | 按账号隔离的角色与装备快照、格式校验、原子写入与解绑清理 |
 | [`lib/wishes.js`](../lib/wishes.js) | 本机祈愿预览、合并、统计、分页与独立存储 |
 
 ## 宿主接口
@@ -36,12 +37,13 @@ node --check lib/service.js
 | 方法及路径 | 用途 |
 | --- | --- |
 | `GET /api/mys/status` | 读取状态、配置、`checkinProtocol: 1` 及配置、账号版本 |
-| `POST /api/mys/logout` | 删除登录前二次确认，提交 `{accountRevision}`；旧版本面板须刷新。退出同时删除本账号的祈愿文件，清理失败仅返回 `wishesWarning` |
+| `POST /api/mys/logout` | 删除登录前二次确认，提交 `{accountRevision}`；旧版本面板须刷新。退出分别清理角色装备和祈愿文件，失败分别返回 `rosterWarning`、`wishesWarning`，不阻止退出 |
 | `POST /api/mys/config/checkin` | 提交 `{config,configRevision}`，仅在版本一致且原子保存成功后应用 |
 | `POST /api/mys/run/checkin` | 提交 `{gameIds,dabieye,accountRevision}`，宿主核对账号与已保存项目后才开始执行 |
 | `POST /api/mys/community/captcha` | 仅接收当前大别野挑战的 `{action,challengeId,result?}`，一次性提交或取消；回执不是签到结果 |
 | `POST /api/mys/genshin/characters` | `{accountRevision,uid?,region?}`；已绑定的目标成功返回角色、30 分钟临时 `rosterId` 和首批 `cursor` |
 | `POST /api/mys/genshin/details` | `{accountRevision,rosterId,cursor}`，宿主选择原列表中至多 20 名，成功后换游标；`done` 标记本轮结束，`partial` 表示本批存在缺失 |
+| `POST /api/mys/genshin/snapshots` | `{accountRevision,action:'read'}` 只读取本账号本地记录，不签发更新授权；`{accountRevision,action:'finish',rosterId,cursor}` 用末批返回的游标确认一次，只保存宿主暂存的详情，`retained` 表示保留旧详情 |
 | `POST /api/mys/genshin/captcha` | `{accountRevision,challengeId,action,result?}`，仅恢复原读请求一次，不重用服务端凭据 |
 | `POST /api/mys/genshin/wishes` | `{accountRevision,action,...}`；`list` 列出当前档案，`read/clear` 指定 `region,uid`，`read` 支持 `pool,star,page`（从 0 起）；`preview` 指定 `rosterId,version,entry`；`import` 仅凭本账号相同 `rosterId` 和五分钟一次性 `previewId` 确认 |
 
