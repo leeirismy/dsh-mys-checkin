@@ -1,5 +1,13 @@
 # Third-party notices
 
+## Game and community icons
+
+The six game icons and the MiYouShe mark in `client.js` are reduced WebP
+copies of [Nico-2222/dsh-mys-checkin's panel assets](https://github.com/Nico-2222/dsh-mys-checkin/tree/71055aa62548ebd7f791d719bc301f6de376f01c/lib/assets)
+(`ys`, `sr`, `zzz`, `bh3`, `tears`, `bh2`, and the square portion of `miyoushe`).
+These images belong to miHoYo and are used only for identification. They
+are not covered by this plugin's MIT license. No affiliation is implied.
+
 ## SMS protocol references and official CAPTCHA
 
 The SMS implementation independently follows publicly visible mainland app
@@ -19,6 +27,23 @@ They are not vendored or redistributed under this plugin's MIT license.
 Their own provider terms and availability apply. No CAPTCHA-solving service,
 bypass, third-party SDK account agent, or QR renderer is included.
 
+
+## Genshin roster
+
+`lib/genshin.js` adapts the record endpoint version pair, manual record
+verification protocol and response field mapping from [EagleClark/dsh-genshin-account](https://github.com/EagleClark/dsh-genshin-account/blob/2c3522966be3a6919e4e0e4685ca4b4d0b4b4da8/lib/sources/miyoushe.js).
+The manual GT3 submission follows [Geetest's getValidate documentation](https://docs.geetest.com/sensebot/apirefer/api/web#getValidate),
+cross-checked against the [Snap.Hutao.Remastered record client](https://github.com/SnapHutaoRemasteringProject/Snap.Hutao.Remastered/blob/4492c1e4ef71a4345fb964d612605af73c1f4c93/src/Snap.Hutao.Remastered/Snap.Hutao.Remastered/Web/Hoyolab/Takumi/GameRecord/CardClient.cs#L46-L55)
+and [its response model](https://github.com/SnapHutaoRemasteringProject/Snap.Hutao.Remastered/blob/4492c1e4ef71a4345fb964d612605af73c1f4c93/src/Snap.Hutao.Remastered/Snap.Hutao.Remastered/Service/Geetest/GeetestWebResponse.cs#L16-L23).
+Equipment properties and batch sizes were checked against the same project's
+[record detail mapping](https://github.com/EagleClark/dsh-genshin-account/blob/2c3522966be3a6919e4e0e4685ca4b4d0b4b4da8/lib/sources/miyoushe.js#L733-L829).
+The local wish importer reads the Genshin section of [UIGF v4](https://uigf.org/zh/standards/uigf.html); no certification is claimed.
+No game data or character portraits are bundled. The portraits fetched at
+runtime belong to miHoYo and are not covered by this license.
+
+Copyright (c) 2026 dsh-genshin-account contributors
+
+The MIT license text below applies to this adaptation as well.
 
 ## MihoyoBBSTools
 

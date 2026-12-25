@@ -219,7 +219,7 @@ test('logout during a POST discards old results, stops following requests, and c
   const done = service.runPromise
   const generation = service.authGeneration
   try {
-    await service.routeLogout(request())
+    await service.routeLogout(request('logout', { accountRevision: service.accountRevision }))
     assert.ok(service.authGeneration > generation)
   } finally { release.resolve() }
   await done
@@ -253,7 +253,7 @@ test('late role lookup cannot write a cache or send a game sign after logout', a
   service.config.games.genshin = true
   service.run('manual'); await entered.promise
   const done = service.runPromise
-  await service.routeLogout(request()); release.resolve(); await done
+  await service.routeLogout(request('logout', { accountRevision: service.accountRevision })); release.resolve(); await done
   assert.equal(calls.length, 1)
   assert.equal(service.state.runtime.roles, null)
   assert.equal(service.state.runtime.lastResult, null)
@@ -265,7 +265,7 @@ test('logout while refreshing prevents the second token request and resurrection
     if (pathname === exchangePath) { entered.resolve(); await release.promise; return exchangeReply(2) }
   })
   const refreshing = service.routeRefresh(request('refresh')); await entered.promise
-  await service.routeLogout(request()); release.resolve(); await refreshing
+  await service.routeLogout(request('logout', { accountRevision: service.accountRevision })); release.resolve(); await refreshing
   assert.equal(service.state.auth, null)
   assert.equal(calls.length, 1)
   assert.equal(service.state.runtime.lastError, null)
@@ -313,7 +313,7 @@ test('game automatic refresh cannot resurrect old credentials or dispatch its se
   service.config.games.genshin = true
   service.run('manual'); await entered.promise
   const done = service.runPromise
-  await service.routeLogout(request()); release.resolve(); await done
+  await service.routeLogout(request('logout', { accountRevision: service.accountRevision })); release.resolve(); await done
   assert.equal(service.state.auth, null)
   assert.equal(service.state.runtime.lastResult, null)
   assert.equal(service.state.runtime.lastError, null)
@@ -371,7 +371,7 @@ for (const transition of ['logout', 'replace']) test(`combined manual run stops 
   const done = service.runPromise
   try {
     assert.equal(service.state.runtime.lastResult.ok, true)
-    if (transition === 'logout') await service.routeLogout(request())
+    if (transition === 'logout') await service.routeLogout(request('logout', { accountRevision: service.accountRevision }))
     else {
       const flowId = await smsStart(service)
       const replacement = await service.routeLoginSubmit(request('login/submit', { flowId, code: '123456' }))
@@ -616,7 +616,7 @@ test('a late profile response cannot repopulate an anonymous account', async (t)
   })
   service.state.auth.accountName = null
   const profiling = service.enrichProfile(); await entered.promise
-  await service.routeLogout(request()); release.resolve(); await profiling
+  await service.routeLogout(request('logout', { accountRevision: service.accountRevision })); release.resolve(); await profiling
   assert.equal(service.state.auth, null)
 })
 
@@ -839,7 +839,7 @@ for (const stop of ['cancel', 'logout', 'disable']) test(stop + ' discards the p
   const { challengeId } = await pending()
   const run = service.runPromise
   if (stop === 'cancel') assert.equal((await post({ action: 'cancel', challengeId })).ok, true)
-  if (stop === 'logout') await service.routeLogout(request())
+  if (stop === 'logout') await service.routeLogout(request('logout', { accountRevision: service.accountRevision }))
   if (stop === 'disable') assert.equal((await service.routeConfig(request('config/checkin', { configRevision: service.configRevision, config: { community: { enabled: false } } }))).ok, true)
   await run
   assert.equal(service.statusPayload().community.captcha, null)
@@ -867,7 +867,7 @@ for (const outcome of ['second-challenge', 'unknown', 'proof-http-failure', 'ver
     const { challengeId } = await pending()
     const run = service.runPromise
     assert.equal((await post({ action: 'solve', challengeId, result: widgetProof })).ok, true)
-    if (outcome === 'logout-in-flight') { await inVerify.promise; await service.routeLogout(request()); release.resolve() }
+    if (outcome === 'logout-in-flight') { await inVerify.promise; await service.routeLogout(request('logout', { accountRevision: service.accountRevision })); release.resolve() }
     if (outcome === 'cross-midnight') { await inVerify.promise; clock += 60000; release.resolve() }
     if (outcome === 'settings-in-flight') {
       await inVerify.promise
