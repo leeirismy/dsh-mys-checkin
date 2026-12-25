@@ -447,6 +447,7 @@ window.__ModuleLoader__.load({
       taskPanelTitle: '米游社签到',
       checkinTab: '每日签到', rosterTab: '原神', rosterSync: '同步角色', rosterBusy: '同步中…',
       gsUpdate: '更新角色', gsUpdateDetails: '更新详情', gsLocal: '本地记录', gsRestore: '正在读取本地角色记录…',
+      gsUnsaved: '本次更新未保存，刷新或重启后将丢失。请检查本地档案、磁盘空间和目录权限。',
       gsRefreshHint: '查看无需重新同步。要更新详情，请先点击「更新角色」。', gsStorage: '无法读写本地角色记录，请检查文件和目录权限。',
       gsRound: '本轮已读取 {n} / {total}，尚未保存', gsSaving: '正在保存详情…', gsRetained: '本轮详情不完整，已保留上次保存的装备。',
       gsRemaining: '已退出登录，但本地角色和装备记录清理失败。请检查目录权限。',
@@ -747,6 +748,7 @@ window.__ModuleLoader__.load({
       taskPanelTitle: 'miHoYo check-in',
       checkinTab: 'Daily check-in', rosterTab: 'Genshin Impact', rosterSync: 'Sync characters', rosterBusy: 'Syncing…',
       gsUpdate: 'Update characters', gsUpdateDetails: 'Update details', gsLocal: 'Local snapshot', gsRestore: 'Reading saved characters…',
+      gsUnsaved: 'Update not saved. Refreshing or restarting will discard it. Check the archive, disk space and folder permissions.',
       gsRefreshHint: 'Browse saved data anytime. Select “Update characters” before updating details.', gsStorage: 'Cannot read or save characters. Check the archive and folder permissions.',
       gsRound: 'Current update: {n} / {total} read, not saved yet', gsSaving: 'Saving details…', gsRetained: 'Incomplete update. Previous equipment was kept.',
       gsRemaining: 'Signed out, but saved characters and equipment could not be deleted. Check folder permissions.',
@@ -2005,23 +2007,28 @@ window.__ModuleLoader__.load({
       const [widgetFailed, setWidgetFailed] = useState(false)
       const activeId = useRef(null)
       const submitting = useRef(false)
-      const restored = useRef(false)
+      const restoreState = useRef('idle')
       const [restoring, setRestoring] = useState(false)
-      useEffect(function restoreSnapshots() {
-        if (!visible || restored.current) return
+      // Lock before paint, including callbacks captured before the state update.
+      React.useLayoutEffect(function restoreSnapshots() {
+        if (!visible || restoreState.current === 'ready') return
         let cancelled = false
+        restoreState.current = 'loading'
         setRestoring(true)
         void postJson('genshin/snapshots', { accountRevision, action: 'read' }).then(result => {
-          if (cancelled || restored.current) return
+          if (cancelled) return
           if (result?.ok !== true || result.accountRevision !== accountRevision) throw new Error()
           const loaded = result.snapshots.map(savedRoster)
           snapshots.current = new Map(loaded.map(s => [s.profile.uid, s]))
           setProfiles(result.profiles)
           choose(loaded[0]?.profile.uid ?? (result.profiles.length === 1 ? result.profiles[0].uid : ''))
-          restored.current = true
         }).catch(error => {
-          if (!cancelled && !restored.current) setIssue(rosterErrors[error?.code] ?? 'gsStorage')
-        }).finally(() => { if (!cancelled) setRestoring(false) })
+          if (!cancelled) setIssue(rosterErrors[error?.code] ?? 'gsStorage')
+        }).finally(() => {
+          if (cancelled) return
+          restoreState.current = 'ready'
+          setRestoring(false)
+        })
         return () => { cancelled = true }
       }, [visible, accountRevision])
       function expire(id) {
@@ -2062,9 +2069,7 @@ window.__ModuleLoader__.load({
 
       async function sync() {
         const selected = profiles.find(p => p.uid === uid)
-        if (submitting.current || activeId.current || busy || challenge || running || (profiles.length && !selected)) return
-        restored.current = true
-        setRestoring(false)
+        if (restoreState.current === 'loading' || submitting.current || activeId.current || busy || challenge || running || (profiles.length && !selected)) return
         return submit('genshin/characters', selected ? { uid: selected.uid, region: selected.region } : {})
       }
 
@@ -2090,10 +2095,13 @@ window.__ModuleLoader__.load({
         setSnapshot(next)
       }
 
+      function discardRound(stale = false) {
+        const current = snapshots.current.get(uid)
+        if (current) remember({ ...current, cursor: null, more: false, pending: null, ...(stale && { rosterId: null }) })
+      }
+
       function failed(error) {
-        if (error?.code === 'roster-stale' && snapshot) {
-          remember({ ...snapshot, rosterId: null, cursor: null, pending: null, more: false })
-        }
+        if (error?.code === 'roster-stale') discardRound(true)
         if (error?.code === 'account-changed') {
           snapshots.current.clear()
           choose('')
@@ -2117,7 +2125,7 @@ window.__ModuleLoader__.load({
         submitting.current = false
         setBusy(false)
         // The in-flight cursor may have been consumed. Never replay it.
-        remember({ ...snapshots.current.get(uid), cursor: null, more: false, pending: null })
+        discardRound()
         setIssue('gsStopped')
       }
 
@@ -2150,7 +2158,7 @@ window.__ModuleLoader__.load({
               if (detailRun.current !== run) return
               if (saved?.ok !== true || saved.accountRevision !== accountRevision || saved.snapshot?.profile.uid !== uid
                 || saved.snapshot.profile.region !== current.profile.region) throw new Error()
-              remember({ ...savedRoster(saved.snapshot), rosterId, cursor })
+              remember({ ...savedRoster(saved.snapshot), rosterId, cursor, unsaved: saved.unsaved })
               if (saved.retained) setIssue('gsRetained')
               return
             }
@@ -2162,7 +2170,7 @@ window.__ModuleLoader__.load({
           }
         } catch (error) {
           if (detailRun.current === run) {
-            if (error?.code === 'roster-storage') remember({ ...current, more: false, pending: null, cursor: null })
+            if (error?.code === 'roster-storage') discardRound()
             failed(error)
           }
         } finally {
@@ -2194,7 +2202,7 @@ window.__ModuleLoader__.load({
             return acceptChallenge(result.challenge)
           }
           if (!Array.isArray(result.characters)) throw new Error()
-          remember({ ...savedRoster(result), rosterId: result.rosterId, cursor: result.cursor })
+          remember({ ...savedRoster(result), rosterId: result.rosterId, cursor: result.cursor, unsaved: result.unsaved })
         } catch (error) {
           failed(error)
         } finally { submitting.current = false; setBusy(false) }
@@ -2207,11 +2215,11 @@ window.__ModuleLoader__.load({
       if (sort) shown.sort((a, b) => (b[sort] ?? -1) - (a[sort] ?? -1))
       const label = p => [p.nickname, p.regionName || p.region, `UID ${p.uid}`].filter(Boolean).join(' · ')
       const stat = (key, n) => n == null ? null : fill(t(key), { n })
-      const locked = Boolean(busy || challenge)
+      const locked = Boolean(restoring || busy || challenge)
       const hero = shown.find(c => c.id === focus)
       const details = snapshot?.details ?? snapshot?.pending
       const openHero = id => { resetFilters(); setFocus(id); setPage('gsCharacters') }
-      return h('section', { className: 'mys-page-section mys-gs', 'aria-label': t('rosterTab'), 'aria-busy': Boolean(busy) },
+      return h('section', { className: 'mys-page-section mys-gs', 'aria-label': t('rosterTab'), 'aria-busy': Boolean(restoring || busy) },
         h('div', { ref: navigation }, gameNav(t, page, setPage)),
         h('div', { className: 'mys-plan-head' },
         profiles.length > 1 ? h('div', { className: 'mys-roster-tools' },
@@ -2241,8 +2249,9 @@ window.__ModuleLoader__.load({
         issue ? h('div', { role: 'status', className: 'mys-banner', 'data-tone': 'warn' },
           h('span', null, t(issue.key), issue.retcode != null ? ` (retcode: ${issue.retcode})` : null),
           issue.key === 'rosterExpired' ? h(Button, { size: 'sm', onClick: startLogin }, t('relogin')) : null) : null,
+        snapshot?.unsaved ? h('div', { className: 'mys-banner', 'data-tone': 'warn', role: 'status' }, t('gsUnsaved')) : null,
         snapshot ? h('div', { className: 'mys-plan-head mys-card-desc', role: 'status' },
-          !snapshot.rosterId ? h('span', { className: 'mys-tag' }, t('gsLocal')) : null,
+          !snapshot.rosterId && !snapshot.unsaved ? h('span', { className: 'mys-tag' }, t('gsLocal')) : null,
           fill(t('rosterTime'), { at: formatTime(snapshot.syncedAt) }),
           characters.length ? h('span', null, snapshot.previous ? t('gsPrevious') + ' · ' : '', fill(t('gsProgress'), { n: snapshot.details?.size ?? 0, total: characters.length }),
             snapshot.detailTime ? ` · ${formatTime(snapshot.detailTime)}` : null) : null,

@@ -47,6 +47,8 @@ node --check lib/service.js
 | `POST /api/mys/genshin/captcha` | `{accountRevision,challengeId,action,result?}`，仅恢复原读请求一次，不重用服务端凭据 |
 | `POST /api/mys/genshin/wishes` | `{accountRevision,action,...}`；`list` 列出当前档案，`read/clear` 指定 `region,uid`，`read` 支持 `pool,star,page`（从 0 起）；`preview` 指定 `rosterId,version,entry`；`import` 仅凭本账号相同 `rosterId` 和五分钟一次性 `previewId` 确认 |
 
+角色列表和详情确认成功响应中的 `unsaved: true` 表示只在当前会话展示。仅验证成功的新列表签发 30 分钟授权，不因写盘失败延长。未保存列表的详情不会写入旧列表。读档损坏返回 `roster-storage`，不覆盖原文件。确认删除登录时清理该账号正式角色文件和匹配该账号 UUID v4 格式的临时副本。
+
 旧的配置及手动签到路由不提供回退。版本或目标冲突不自动重试。游戏与大别野共用一次运行的锁，但保留独立结果。只有大别野接口明确返回可处理的验证请求时，才等待人工极验；其它验证停止后续写入。验证码、验证结果和签到续跑凭证不持久化。
 
 ## 提交与反馈

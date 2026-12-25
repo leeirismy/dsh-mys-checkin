@@ -36,6 +36,7 @@ function harness({ respond = () => { throw new Error('Unexpected offline request
       // Share only the controller across two explicit element descriptions.
       return [keepPanel && value?.runNow && value?.refresh ? (panel ??= value) : value, () => {}]
     },
+    useLayoutEffect: fn => React.useEffect(fn),
     useEffect: (fn) => {
       if (renderingBadge) badgeEffect ??= fn
       if (viewKey === rev1) rosterEffect = fn
@@ -327,12 +328,13 @@ const batch = (id, done) => ({ ok: true, accountRevision: rev1, rosterId: rev2, 
 const savedRoster = { profile: gsProfile, characters: gsList.characters, syncedAt: 123, detailTime: 456, details: [gsDetail('1'), gsDetail('2')], previous: false }
 const finished = { ok: true, accountRevision: rev1, snapshot: savedRoster, retained: false }
 const loadSaved = { ok: true, accountRevision: rev1, profiles: [gsProfile], snapshots: [savedRoster] }
+const otherServer = { uid: '500000002', region: 'cn_qd01', nickname: '小号' }
+const bothServers = { ...loadSaved, profiles: [gsProfile, otherServer], snapshots: [savedRoster,
+  { profile: otherServer, characters: [{ id: '3', name: '可莉' }], syncedAt: 88, details: [], detailTime: null }] }
 const settle = () => new Promise(resolve => setImmediate(resolve))
 
 test('snapshots: restore once per account, browse both servers offline without reviving update permissions', async () => {
-  const other = { uid: '500000002', region: 'cn_qd01', nickname: '小号' }
-  const { h, render, click, change, find } = gameView(() => ({ ...loadSaved, profiles: [gsProfile, other], snapshots: [savedRoster,
-    { profile: other, characters: [{ id: '3', name: '可莉' }], syncedAt: 88, details: [], detailTime: null }] }))
+  const { h, render, click, change, find } = gameView(() => bothServers)
   render(); h.restore(); await settle()
   assert.match(text(render()), /更新角色.*更新详情.*本地.*冒险等级 59/)
   assert.equal(find('更新详情').props.disabled, true)
@@ -340,7 +342,7 @@ test('snapshots: restore once per account, browse both servers offline without r
   assert.match(text(render()), /试作斩岩/)
   click('圣遗物')
   assert.match(text(render()), /羽毛/)
-  change('原神区服', other.uid)
+  change('原神区服', otherServer.uid)
   assert.doesNotMatch(text(render()), /羽毛/)
   click('角色')
   assert.match(text(render()), /可莉/)
@@ -349,25 +351,51 @@ test('snapshots: restore once per account, browse both servers offline without r
   assert.deepEqual(h.requests[0].body, { action: 'read', accountRevision: rev1 })
 })
 
-test('snapshots: late restore never overrides a manual update or an account switch', async () => {
-  for (const switchAccount of [true, false]) {
-    const delayed = deferred()
-    const { h, render, click, status } = gameView(r => r.body.action === 'read' ? delayed.promise : gsList)
-    render(); const dispose = h.restore()
-    assert.equal(h.requests.length, 1)
-    if (switchAccount) { dispose(); status.accountRevision = rev2 } else await click('同步角色')
-    delayed.resolve({ ...loadSaved, profiles: [{ ...gsProfile, nickname: '旧账号' }] })
-    await settle()
-    assert.doesNotMatch(text(render()), /旧账号/)
-    if (!switchAccount) assert.equal(nodes(render()).find(n => text(n) === '更新详情' && n.props.onClick).props.disabled, false)
-  }
+test('snapshots: restore blocks early sync and leaves both servers available after a failed update', async () => {
+  const delayed = deferred()
+  const { h, render, click, change, find } = gameView(r => r.body.action === 'read' ? delayed.promise : { ok: false, error: { code: 'network' } })
+  const early = find('同步角色').props.onClick
+  h.restore()
+  assert.equal(find('同步角色').props.disabled, true)
+  await early()
+  assert.equal(h.requests.length, 1)
+  delayed.resolve(bothServers); await settle()
+  assert.equal(find('更新角色').props.disabled, false)
+  await click('更新角色'); click('角色')
+  assert.match(text(render()), /琴/)
+  change('原神区服', otherServer.uid)
+  assert.match(text(render()), /可莉/)
+  assert.equal(h.requests.length, 2)
+})
+
+test('snapshots: late restore cannot cross an account switch', async () => {
+  const delayed = deferred()
+  const { h, render, status } = gameView(() => delayed.promise)
+  render(); const dispose = h.restore()
+  dispose(); status.accountRevision = rev2
+  delayed.resolve(bothServers); await settle()
+  assert.doesNotMatch(text(render()), /小号|旅人|100000001/)
+})
+
+test('snapshots: show unsaved gear after a failed restore, then clear warning when storage recovers', async () => {
+  const replies = [{ ok: false, error: { code: 'roster-storage' } }, { ...gsList, unsaved: true },
+    batch('1', true), { ...finished, unsaved: true }, gsList]
+  const { h, render, click, find } = gameView(() => replies.shift())
+  render(); h.restore(); await settle()
+  assert.equal(find('同步角色').props.disabled, false)
+  await click('同步角色')
+  assert.match(text(render()), /未保存.*冒险等级 59/)
+  assert.equal(find('更新详情').props.disabled, false)
+  await click('更新详情'); click('武器')
+  assert.match(text(render()), /未保存.*试作斩岩/)
+  click('角色'); assert.match(text(render()), /未保存.*琴/)
+  await click('更新角色')
+  assert.doesNotMatch(text(render()), /未保存/)
 })
 
 test('snapshots: confirmed unbinding removes just one server; unrelated failures retain the other', async () => {
-  const other = { uid: '500000002', region: 'cn_qd01', nickname: '小号' }
-  const replies = [{ ...loadSaved, profiles: [gsProfile, other], snapshots: [savedRoster,
-    { profile: other, characters: [{ id: '3', name: '可莉' }], syncedAt: 88, details: [], detailTime: null }] },
-    { ok: false, error: { code: 'unbound', bound: [{ uid: other.uid, region: other.region }] } },
+  const replies = [bothServers,
+    { ok: false, error: { code: 'unbound', bound: [{ uid: otherServer.uid, region: otherServer.region }] } },
     { ok: false, error: { code: 'no-role' } }]
   const { h, render, click } = gameView(() => replies.shift())
   render(); h.restore(); await settle(); click('角色')
